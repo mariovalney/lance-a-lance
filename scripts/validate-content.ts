@@ -488,6 +488,67 @@ if (!process.env.ONLY || process.env.ONLY === "analise") {
   }
 }
 
+if (!process.env.ONLY || process.env.ONLY === "famosas") {
+  // Every famous game replays move by move with the exact SAN it is written in,
+  // every ply has its comment, and every line is legal from where it starts.
+  const { FAMOUS_GAMES } = await import("@/content/famous");
+  const ids = new Set<string>();
+  let lines = 0;
+  for (const game of FAMOUS_GAMES) {
+    const where = `famosas:${game.id}`;
+    if (ids.has(game.id)) errors.push(`${where}: repeated id`);
+    ids.add(game.id);
+    if (!/^[a-z0-9-]+$/.test(game.id)) errors.push(`${where}: id does not fit the /famosas/<id> route`);
+    for (const text of [game.title, game.white, game.black, game.place, game.summary, game.intro, game.ending, game.source.label]) checkRich(where, text);
+    if (!/^https:\/\//.test(game.source.href)) errors.push(`${where}: source must be an https link`);
+    const chess = new Chess();
+    const fens = [chess.fen()];
+    game.moves.forEach((move, i) => {
+      const at = `${where} lance ${i + 1} (${move.san})`;
+      if (!move.text.trim()) errors.push(`${at}: no comment`);
+      checkRich(at, move.text);
+      checkBoard(at, { arrows: move.arrows, marks: move.marks, area: move.area });
+      let played: { san: string } | null = null;
+      try {
+        played = chess.move(move.san);
+      } catch {
+        played = null;
+      }
+      if (!played) errors.push(`${at}: illegal move`);
+      else if (played.san !== move.san) errors.push(`${at}: chess.js writes it ${played.san}`);
+      fens.push(chess.fen());
+    });
+    game.moves.forEach((move, i) => {
+      for (const line of move.lines ?? []) {
+        lines += 1;
+        const at = `${where} lance ${i + 1} linha "${line.title}"`;
+        checkRich(at, line.title);
+        if (!line.moves.length) errors.push(`${at}: empty line`);
+        const board = new Chess(fens[line.from === "before" ? i : i + 1]);
+        for (const san of line.moves) {
+          let played: { san: string } | null = null;
+          try {
+            played = board.move(san);
+          } catch {
+            played = null;
+          }
+          if (!played) {
+            errors.push(`${at}: illegal move ${san}`);
+            break;
+          }
+          if (played.san !== san) errors.push(`${at}: chess.js writes ${san} as ${played.san}`);
+        }
+      }
+    });
+    if (chess.isCheckmate()) {
+      const winner = chess.turn() === "w" ? "0-1" : "1-0";
+      if (game.result !== winner) errors.push(`${where}: ends in mate for ${winner}, result says ${game.result}`);
+      if (game.ending) errors.push(`${where}: a mate needs no ending sentence`);
+    } else if (!game.ending) errors.push(`${where}: the game does not end in mate, so it needs an ending sentence`);
+  }
+  console.log(`famosas: ${FAMOUS_GAMES.length} partidas e ${lines} linhas checadas`);
+}
+
 if (errors.length) {
   console.error(`\n${errors.length} problema(s):`);
   for (const e of [...new Set(errors)].slice(0, 60)) console.error(" - " + e);

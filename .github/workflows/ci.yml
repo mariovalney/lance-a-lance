@@ -137,7 +137,7 @@ jobs:
 
       # The database is the only store, so these drive the same server, each
       # starting from a wiped test account.
-      - name: Home, trainer, history, auto-advance, PWA, games and the API
+      - name: Home, trainer, history, auto-advance, PWA, games, the API and famous games
         env:
           URL: http://127.0.0.1:3111
         run: |
@@ -149,6 +149,7 @@ jobs:
           pnpm e2e:game
           pnpm e2e:api
           pnpm e2e:demo
+          pnpm e2e:famous
 
       # The walkthrough plays all 59 lessons and takes about twelve minutes,
       # so it is not here: run the Walkthrough workflow by hand for a change

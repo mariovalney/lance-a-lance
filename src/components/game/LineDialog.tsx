@@ -42,7 +42,9 @@ export const LineDialog: FC<{
   /** The game's move that led to `fen`, marked before the line starts. */
   previous: [Square, Square] | null;
   orientation: Color;
-}> = ({ open, onOpenChange, fen, line, previous, orientation }) => {
+  /** Over the board, instead of the engine's preferred move. */
+  title?: string;
+}> = ({ open, onOpenChange, fen, line, previous, orientation, title }) => {
   const { steps, label } = useMemo(() => stepsOf(fen, line), [fen, line]);
   const [step, setStep] = useState(0);
   // Every opening starts from the position before the move.
@@ -73,7 +75,7 @@ export const LineDialog: FC<{
       >
         <DialogHeader>
           <DialogTitle className="font-display">
-            <RichText text={label ? `Melhor era ${label}` : "Melhor lance"} />
+            <RichText text={title ?? (label ? `Melhor era ${label}` : "Melhor lance")} />
           </DialogTitle>
         </DialogHeader>
         <MoveBoard

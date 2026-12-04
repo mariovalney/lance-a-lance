@@ -21,6 +21,20 @@ export const GameTitle: FC<{ game: Game }> = ({ game }) => (
   </>
 );
 
+/** A side's material balance on the board shown: green when ahead, red when behind. */
+export const MaterialBalance: FC<{ value: number }> = ({ value }) => (
+  <span
+    className={cn(
+      "shrink-0 rounded-full px-2.5 py-1.5 font-mono text-base font-bold tabular",
+      value > 0 ? "bg-success-soft text-success" : value < 0 ? "bg-danger-soft text-danger" : "bg-card shadow-[0_0_0_1px_hsl(var(--border))]",
+    )}
+    aria-label={`Saldo de material: ${value > 0 ? "+" : ""}${value}`}
+    data-material={value}
+  >
+    {value > 0 ? `+${value}` : value}
+  </span>
+);
+
 /**
  * The top of the game screens: back, the title, the way to the finished games
  * (on the setup only), the material balance and the game rating.
@@ -56,18 +70,7 @@ export const GameHeader: FC<{
           <History className="!h-5 !w-5" />
         </Button>
       )}
-      {material !== null && (
-        <span
-          className={cn(
-            "shrink-0 rounded-full px-2.5 py-1.5 font-mono text-base font-bold tabular",
-            material > 0 ? "bg-success-soft text-success" : material < 0 ? "bg-danger-soft text-danger" : "bg-card shadow-[0_0_0_1px_hsl(var(--border))]",
-          )}
-          aria-label={`Saldo de material: ${material > 0 ? "+" : ""}${material}`}
-          data-material={material}
-        >
-          {material > 0 ? `+${material}` : material}
-        </span>
-      )}
+      {material !== null && <MaterialBalance value={material} />}
       <div className="flex shrink-0 items-center gap-1.5 rounded-full bg-card px-3 py-1.5 shadow-[0_0_0_1px_hsl(var(--border))]" data-game-rating={stats.rating}>
         <span className="font-mono text-base font-bold tabular">
           {stats.rating}

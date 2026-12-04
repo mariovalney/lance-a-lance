@@ -21,6 +21,9 @@ import { ResetScreen } from "@/components/home/ResetScreen";
 import { SignInScreen } from "@/components/home/SignInScreen";
 import { OfflineScreen } from "@/components/home/OfflineScreen";
 import { AdminScreen } from "@/components/admin/AdminScreen";
+import { FamousList } from "@/components/famous/FamousList";
+import { FamousViewer } from "@/components/famous/FamousViewer";
+import { findFamous } from "@/content/famous";
 import { goBack, navigate, paths, useRoute } from "@/lib/router";
 
 /** A finished lesson run, shown at the lesson's address until the next run starts. */
@@ -159,7 +162,32 @@ const Shell: FC = () => {
     );
   }
 
-  return <HomeScreen onStart={(ref) => start(ref)} onPuzzles={() => navigate(paths.trainer)} onGame={() => navigate(paths.game)} />;
+  if (route.name === "famous") {
+    return (
+      <div className="h-full">
+        <FamousList />
+      </div>
+    );
+  }
+
+  if (route.name === "famousGame") {
+    const game = findFamous(route.famousId);
+    if (!game) return <Redirect to={paths.famous} />;
+    return (
+      <div className="h-full">
+        <FamousViewer key={game.id} game={game} />
+      </div>
+    );
+  }
+
+  return (
+    <HomeScreen
+      onStart={(ref) => start(ref)}
+      onPuzzles={() => navigate(paths.trainer)}
+      onGame={() => navigate(paths.game)}
+      onFamous={() => navigate(paths.famous)}
+    />
+  );
 };
 
 /**
