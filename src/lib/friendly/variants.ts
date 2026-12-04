@@ -1,11 +1,12 @@
 /**
- * The friendly (unrated) variants. They play with ffish.js for the rules and
- * Fairy-Stockfish as the opponent, both loaded only inside the friendly section,
- * and touch nothing else in the app: no rating, no history, no stored game.
+ * The friendly (unrated) variants. ffish.js (Fairy-Stockfish compiled to wasm)
+ * provides the rules and a small alpha-beta search over the same board is the
+ * opponent, both loaded only inside the friendly section. Nothing here touches
+ * the rest of the app: no rating, no history, no stored game.
  *
- * `engineVariant` is the UCI_Variant name that ffish.js and Fairy-Stockfish both
- * use. Chess960 is the odd one: it rides on the standard variant with the 960
- * flag set and a shuffled starting rank, not a variant name of its own.
+ * `engineVariant` is the UCI_Variant name ffish.js uses. Chess960 is the odd
+ * one: it rides on the standard variant with the 960 flag set and a shuffled
+ * starting rank, not a variant name of its own.
  */
 export interface FriendlyVariant {
   id: string;

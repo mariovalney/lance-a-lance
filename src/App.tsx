@@ -13,6 +13,8 @@ import { followingLesson, isRepeat } from "@/lib/progress/availability";
 import { HomeScreen } from "@/components/home/HomeScreen";
 import { LearnScreen } from "@/components/home/LearnScreen";
 import { FriendlyScreen } from "@/components/friendly/FriendlyScreen";
+import { FriendlyGame } from "@/components/friendly/FriendlyGame";
+import { findVariant } from "@/lib/friendly/variants";
 import { LessonPlayer } from "@/components/lesson/LessonPlayer";
 import { ResultScreen } from "@/components/result/ResultScreen";
 import { PuzzleTrainer } from "@/components/trainer/PuzzleTrainer";
@@ -202,6 +204,16 @@ const Shell: FC = () => {
     return (
       <div className="h-full">
         <FriendlyScreen onBack={goHome} />
+      </div>
+    );
+  }
+
+  if (route.name === "friendlyGame") {
+    const variant = findVariant(route.variant);
+    if (!variant) return <Redirect to={paths.friendly} />;
+    return (
+      <div className="h-full">
+        <FriendlyGame variant={variant} onExit={() => goBack(paths.friendly)} />
       </div>
     );
   }

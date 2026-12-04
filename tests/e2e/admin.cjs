@@ -139,6 +139,7 @@ const rowFor = (page, email) => page.locator(`[data-user="${email}"]`);
     ["/partidas/00000000-0000-4000-8000-000000000000", 200],
     ["/aprender", 200],
     ["/amistoso", 200],
+    ["/amistoso/kingofthehill", 200],
     ["/licoes/m1-l1", 200],
   ]) {
     const response = await page.goto(BASE + path, { waitUntil: "domcontentloaded" });

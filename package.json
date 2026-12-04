@@ -29,7 +29,8 @@
     "e2e:admin": "node tests/e2e/admin.cjs",
     "e2e:api": "node tests/e2e/api.cjs",
     "e2e:demo": "node tests/e2e/demo.cjs",
-    "e2e:famous": "node tests/e2e/famous.cjs"
+    "e2e:famous": "node tests/e2e/famous.cjs",
+    "e2e:friendly": "node tests/e2e/friendly.cjs"
   },
   "dependencies": {
     "@hono/node-server": "^2.1.1",
@@ -66,6 +67,7 @@
     "cmdk": "^1.1.1",
     "date-fns": "^4.4.0",
     "embla-carousel-react": "^8.6.0",
+    "ffish-es6": "^0.7.10",
     "hono": "^4.13.9",
     "lucide-react": "^1.47.0",
     "next-themes": "^0.4.6",

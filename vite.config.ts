@@ -25,6 +25,9 @@ export default defineConfig({
   resolve: {
     alias: { "@": path.resolve(import.meta.dirname, "./src"), "@shared": path.resolve(import.meta.dirname, "./shared") },
   },
+  // ffish-es6 is an Emscripten blob loaded on demand inside the friendly games;
+  // the dep optimizer must not try to prebundle it.
+  optimizeDeps: { exclude: ["ffish-es6"] },
   // In development the API is the server in watch mode (`pnpm dev:server`); the
   // app has no store of its own to fall back on.
   server: { proxy: { "/api": process.env.API_URL ?? "http://127.0.0.1:3000" } },
@@ -75,6 +78,13 @@ function pwaPlugin(): Plugin[] {
           urlPattern: ({ url }) => url.pathname.startsWith("/engine/"),
           handler: "CacheFirst",
           options: { cacheName: "engine", expiration: { maxEntries: 4 } },
+        },
+        {
+          // Fairy-Stockfish's wasm (friendly games), cached the first time
+          // somebody opens a friendly game rather than precached on install.
+          urlPattern: ({ url }) => url.pathname.endsWith(".wasm") && !url.pathname.startsWith("/engine/"),
+          handler: "CacheFirst",
+          options: { cacheName: "ffish", expiration: { maxEntries: 4 } },
         },
       ],
       // Only the addresses the app answers fall back to the shell. Anything

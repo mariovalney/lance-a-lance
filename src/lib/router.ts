@@ -13,6 +13,7 @@ export type Route =
   | { name: "games" }
   | { name: "learn" }
   | { name: "friendly" }
+  | { name: "friendlyGame"; variant: string }
   | { name: "gameReview"; gameId: string }
   | { name: "lesson"; lessonId: string }
   | { name: "famous" }
@@ -33,7 +34,7 @@ export function parseRoute(pathname: string): Route {
     case "aprender":
       return { name: "learn" };
     case "amistoso":
-      return { name: "friendly" };
+      return second ? { name: "friendlyGame", variant: second } : { name: "friendly" };
     case "partidas":
       return second ? { name: "gameReview", gameId: second } : { name: "games" };
     case "licoes":
@@ -56,6 +57,7 @@ export const paths = {
   games: "/partidas",
   learn: "/aprender",
   friendly: "/amistoso",
+  friendlyGame: (id: string) => `/amistoso/${id}`,
   gameReview: (id: string) => `/partidas/${id}`,
   lesson: (id: string) => `/licoes/${id}`,
   famous: "/famosas",
