@@ -12,7 +12,7 @@ export const ZUGZWANG: FamousGame = {
   side: "b",
   topic: "estrategia",
   intro:
-    "Aron Nimzowitsch, autor de Meu Sistema, comentou esta partida, e os comentários dizem o que ele queria em cada lance. Ele prepara uma casa para o cavalo, entrega uma peça por dois peões e uma torre na fileira das brancas, e termina com um lance de espera. Repare no cavalo de `b1`: depois do lance 18, ele nunca mais tem uma casa boa.",
+    "Aron Nimzowitsch, autor de Meu Sistema, comentou esta partida dizendo o que queria em cada lance. Ele prepara uma casa para o cavalo, entrega uma peça por dois peões e uma torre na fileira das brancas, e termina com um lance de espera. Repare no cavalo de `b1`: depois do lance 18, ele nunca mais tem uma casa boa.",
   source: { label: "Immortal Zugzwang Game, na Wikipedia", href: "https://en.wikipedia.org/wiki/Immortal_Zugzwang_Game" },
   moves: [
     { san: "d4", text: "Sämisch abre com o peão da dama." },

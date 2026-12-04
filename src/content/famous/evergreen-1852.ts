@@ -100,7 +100,7 @@ export const EVERGREEN: FamousGame = {
     { san: "Qh5", text: "A dama sai e mira o cavalo de `f3`.", arrows: [{ from: "h5", to: "f3", tone: "hint" }] },
     {
       san: "Nf6+",
-      text: "Anderssen entrega o cavalo com xeque: depois da troca, o peão chega a `f6` e ataca o cavalo de `e7`. É espetacular, mas Sadler mostra que o lance joga fora uma posição ganha. Recuar o cavalo para `g3` ganhava material de um jeito mais simples.",
+      text: "Anderssen entrega o cavalo com xeque: depois da troca, o peão chega a `f6` e ataca o cavalo de `e7`. Sadler mostra que o lance joga fora uma posição ganha: recuar o cavalo para `g3` ganhava material de um jeito mais simples.",
     },
     { san: "gxf6", text: "As pretas tomam. A coluna `g` se abre, e é a torre preta que vai usá-la." },
     {
