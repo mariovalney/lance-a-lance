@@ -1,6 +1,7 @@
 // The famous games: from the home card to the topics, a topic's games and into a game, walking
 // the moves with the buttons and the keyboard, the passed pawn's area, a line
-// opened and closed by the back button, a reload keeping the move, and an
+// opened and closed by the back button, a reload keeping the move, a game at
+// odds starting without its rook, an ending that is not a mate, and an
 // unknown game sent back to the list.
 //
 //   URL=http://127.0.0.1:3111 pnpm e2e:famous
@@ -29,13 +30,13 @@ const { chromium } = require("playwright");
   await p.locator("[data-famous-topic]").first().waitFor();
   check(path() === "/famosas", `the home card opens the topics (${path()})`);
   const topics = await p.locator("[data-famous-topic]").evaluateAll((els) => els.map((el) => el.getAttribute("data-famous-topic")));
-  check(topics.join(",") === "desenvolvimento,xeques,peao-passado", `in the course's order (${topics.join(", ")})`);
-  check((await p.locator('[data-famous-topic="xeques"]').textContent()).includes("Réti x Tartakower, Lasker x Thomas e A partida do século"), "each naming its games");
+  check(topics.join(",") === "desenvolvimento,armadilhas,xeques,ataque-ao-rei,estrategia", `in the course's order (${topics.join(", ")})`);
+  check((await p.locator('[data-famous-topic="xeques"]').textContent()).includes("A Sempre-Viva, Réti x Tartakower e A partida do século"), "each naming its games, in the order they were played");
   await p.screenshot({ path: `${OUT}/famous-topics.png` });
 
-  await p.locator('[data-famous-topic="peao-passado"]').click();
+  await p.locator('[data-famous-topic="estrategia"]').click();
   await p.locator("[data-famous-id]").first().waitFor();
-  check(path() === "/famosas/peao-passado" && (await p.locator("[data-famous-id]").count()) === 1, `a topic lists its games (${path()})`);
+  check(path() === "/famosas/estrategia" && (await p.locator("[data-famous-id]").count()) === 2, `a topic lists its games (${path()})`);
   check((await p.locator('[data-famous-id="botvinnik-capablanca-1938"]').textContent()).includes("Torneio AVRO"), "each with its description");
   await p.screenshot({ path: `${OUT}/famous-list.png` });
 
@@ -95,6 +96,22 @@ const { chromium } = require("playwright");
   await p.getByRole("button", { name: "Voltar" }).click();
   await p.locator("[data-famous-topic]").first().waitFor();
   check(path() === "/famosas", `and then to the topics (${path()})`);
+
+  // Légal gave a rook: the game starts without the one on a1, and ends in mate.
+  await p.goto(`${base}/famosas/legal-1750`, { waitUntil: "networkidle" });
+  await p.locator("main[data-famous]").waitFor();
+  s = await state();
+  check(s.ply === 0 && s.plies === 13, `a game at odds opens on its start (${JSON.stringify(s)})`);
+  const rooks = await p.locator('[data-piece="wR"]').count();
+  check(rooks === 1 && (await p.locator('[data-square="a1"] [data-piece]').count()) === 0, `without the rook of a1 (${rooks} white rooks)`);
+  await p.keyboard.press("End");
+  check((await p.locator('[data-famous-note="13"]').textContent()).includes("Nd5#"), "and plays to its mate");
+
+  // Von Bardeleben left the room: the result says how the game ended.
+  await p.goto(`${base}/famosas/steinitz-bardeleben-1895`, { waitUntil: "networkidle" });
+  await p.locator("main[data-famous]").waitFor();
+  await p.keyboard.press("End");
+  check((await p.locator('[data-famous-note="49"]').textContent()).includes("Resultado: 1-0. Von Bardeleben perde pelo tempo."), "an ending that is not a mate is told");
 
   await p.goto(`${base}/famosas/nao-existe`, { waitUntil: "networkidle" });
   await p.locator("[data-famous-topic]").first().waitFor({ timeout: 5_000 }).catch(() => undefined);

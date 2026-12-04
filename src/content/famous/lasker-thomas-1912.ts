@@ -9,7 +9,7 @@ export const LASKER_THOMAS: FamousGame = {
   year: 1912,
   result: "1-0",
   side: "w",
-  topic: "xeques",
+  topic: "ataque-ao-rei",
   intro:
     "Uma partida amistosa, jogada com relógio, em Londres. Ficou famosa pela caçada ao rei: depois de um sacrifício de dama, o rei preto é empurrado de `g8` até `g1`, de um lado ao outro do tabuleiro. Ao levar o mate, Thomas disse apenas: foi muito bonito.",
   source: { label: "Edward Lasker, na Wikipedia", href: "https://en.wikipedia.org/wiki/Edward_Lasker" },

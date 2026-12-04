@@ -14,7 +14,7 @@ export interface FamousLine {
 }
 
 /** The sections of the list, in the order the course teaches them (`FAMOUS_TOPICS`). */
-export type FamousTopic = "desenvolvimento" | "xeques" | "peao-passado";
+export type FamousTopic = "desenvolvimento" | "armadilhas" | "xeques" | "ataque-ao-rei" | "estrategia";
 
 /** One move of a famous game, and the teacher's words on it. */
 export interface FamousMove {
@@ -43,6 +43,8 @@ export interface FamousGame {
   result: "1-0" | "0-1" | "1/2-1/2";
   /** How it ended when the last move does not say it: a resignation. */
   ending?: string;
+  /** FEN of the position it started from, when not the usual one: a game at odds, White without a piece. */
+  start?: string;
   /** The side the board is seen from: the one whose play the game teaches. */
   side: "w" | "b";
   /** The idea it teaches, the section of the list it is in. */

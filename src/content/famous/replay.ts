@@ -10,9 +10,9 @@ export interface FamousPosition {
   lastMove: [Square, Square] | null;
 }
 
-/** Every position of the game, from the initial one (ply 0) to the last. */
+/** Every position of the game, from where it started (ply 0) to the last. */
 export function positionsOf(game: FamousGame): FamousPosition[] {
-  const chess = new Chess();
+  const chess = new Chess(game.start);
   const out: FamousPosition[] = [{ fen: chess.fen(), move: null, lastMove: null }];
   for (const { san } of game.moves) {
     const move = chess.move(san);

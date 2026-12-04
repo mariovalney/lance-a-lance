@@ -507,7 +507,8 @@ if (!process.env.ONLY || process.env.ONLY === "famosas") {
     if (!FAMOUS_TOPICS.some((t) => t.id === game.topic)) errors.push(`${where}: topic ${game.topic} is not in FAMOUS_TOPICS`);
     for (const text of [game.title, game.white, game.black, game.place, game.intro, game.ending, game.source.label]) checkRich(where, text);
     if (!/^https:\/\//.test(game.source.href)) errors.push(`${where}: source must be an https link`);
-    const chess = new Chess();
+    if (game.start) checkFen(`${where} start`, game.start);
+    const chess = new Chess(game.start);
     const fens = [chess.fen()];
     game.moves.forEach((move, i) => {
       const at = `${where} lance ${i + 1} (${move.san})`;

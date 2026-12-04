@@ -1,0 +1,151 @@
+import type { FamousGame } from "@/content/famous/types";
+
+export const STEINITZ: FamousGame = {
+  id: "steinitz-bardeleben-1895",
+  title: "Steinitz x von Bardeleben",
+  white: "Wilhelm Steinitz",
+  black: "Curt von Bardeleben",
+  place: "Hastings",
+  year: 1895,
+  result: "1-0",
+  ending: "Von Bardeleben perde pelo tempo.",
+  side: "w",
+  topic: "ataque-ao-rei",
+  intro:
+    "Wilhelm Steinitz, o primeiro campeão mundial, troca as peças, prende o rei preto no centro e entrega um peão para levar o cavalo até `e6`. No fim, uma torre dá quatro xeques seguidos, e tomá-la sempre custa caro. Von Bardeleben não esperou o mate: saiu da sala e perdeu pelo tempo.",
+  source: {
+    label: "Steinitz v von Bardeleben, por Edward Winter",
+    href: "https://www.chesshistory.com/winter/extra/steinitzvonbardeleben.html",
+  },
+  moves: [
+    { san: "e4", text: "Steinitz abre com o peão do rei." },
+    { san: "e5", text: "As pretas respondem no centro." },
+    { san: "Nf3", text: "O cavalo ataca o peão de `e5`.", arrows: [{ from: "f3", to: "e5", tone: "hint" }] },
+    { san: "Nc6", text: "O cavalo defende." },
+    { san: "Bc4", text: "O bispo mira `f7`, a casa que só o rei defende.", arrows: [{ from: "c4", to: "f7", tone: "hint" }] },
+    { san: "Bc5", text: "O bispo preto mira `f2`.", arrows: [{ from: "c5", to: "f2", tone: "hint" }] },
+    { san: "c3", text: "O peão prepara o avanço para `d4`. É o Giuoco Piano, jogo tranquilo em italiano." },
+    { san: "Nf6", text: "O cavalo sai e ataca o peão de `e4`.", arrows: [{ from: "f6", to: "e4", tone: "hint" }] },
+    {
+      san: "d4",
+      text: "O peão avança e ataca o peão de `e5` e o bispo de `c5`.",
+      arrows: [
+        { from: "d4", to: "e5", tone: "hint" },
+        { from: "d4", to: "c5", tone: "hint" },
+      ],
+    },
+    { san: "exd4", text: "As pretas trocam." },
+    { san: "cxd4", text: "O peão retoma, e as brancas ficam com dois peões no centro." },
+    { san: "Bb4+", text: "O bispo sai do ataque com xeque." },
+    { san: "Nc3", text: "O cavalo tapa o xeque e defende `e4`." },
+    { san: "d5", text: "As pretas abrem o centro: o peão ataca o bispo de `c4` e o peão de `e4`." },
+    { san: "exd5", text: "As brancas trocam." },
+    {
+      san: "Nxd5",
+      text: "O cavalo retoma e ataca o cavalo de `c3`, que está cravado pelo bispo de `b4`.",
+      arrows: [
+        { from: "d5", to: "c3", tone: "hint" },
+        { from: "b4", to: "e1", tone: "hint" },
+      ],
+    },
+    { san: "O-O", text: "O rei vai para o roque, e o cavalo de `c3` deixa de estar cravado." },
+    { san: "Be6", text: "O bispo sai e defende o cavalo de `d5`." },
+    { san: "Bg5", text: "O bispo ataca a dama.", arrows: [{ from: "g5", to: "d8", tone: "hint" }] },
+    { san: "Be7", text: "O bispo volta para `e7` e tapa o ataque." },
+    { san: "Bxd5", text: "Steinitz começa uma série de trocas no centro." },
+    { san: "Bxd5", text: "O bispo retoma." },
+    { san: "Nxd5", text: "O cavalo troca pelo bispo." },
+    { san: "Qxd5", text: "A dama retoma." },
+    { san: "Bxe7", text: "O bispo troca pelo outro bispo." },
+    { san: "Nxe7", text: "O cavalo retoma. Cada lado tem dama, torres e um cavalo, e o rei preto continua em `e8`." },
+    {
+      san: "Re1",
+      text: "A torre ocupa a coluna `e`, que está aberta, e crava o cavalo de `e7` contra o rei.",
+      arrows: [{ from: "e1", to: "e8", tone: "hint" }],
+    },
+    {
+      san: "f6",
+      text: "As pretas não podem rocar: sem o rei em `e8`, a torre tomaria o cavalo. O peão abre `f7` para o rei sair da coluna.",
+    },
+    {
+      san: "Qe2",
+      text: "A dama entra na coluna `e`, e o cavalo cravado passa a estar atacado duas vezes.",
+      arrows: [{ from: "e2", to: "e7", tone: "hint" }],
+    },
+    { san: "Qd7", text: "A dama defende o cavalo." },
+    { san: "Rac1", text: "A outra torre ocupa a coluna `c`, também aberta." },
+    { san: "c6", text: "O peão fecha a coluna `c` e cobre `d5`." },
+    {
+      san: "d5",
+      text: "Steinitz entrega o peão. Ao sair de `d4`, ele libera essa casa para o cavalo, que dali alcança `e6`.",
+      arrows: [
+        { from: "f3", to: "d4", tone: "hint" },
+        { from: "d4", to: "e6", tone: "hint" },
+      ],
+    },
+    { san: "cxd5", text: "As pretas tomam o peão." },
+    { san: "Nd4", text: "O cavalo chega a `d4`, a caminho de `e6`.", arrows: [{ from: "d4", to: "e6", tone: "hint" }] },
+    {
+      san: "Kf7",
+      text: "O rei sai da coluna `e` e desfaz a cravada. Rocar ainda não dava: o cavalo de `e7` ficaria com um só defensor contra a dama e a torre.",
+    },
+    {
+      san: "Ne6",
+      text: "O cavalo se instala em `e6`, protegido pela dama, ao lado do rei preto. Dali ele ataca `g7` e `c7`.",
+      arrows: [
+        { from: "e6", to: "g7", tone: "hint" },
+        { from: "e6", to: "c7", tone: "hint" },
+      ],
+    },
+    { san: "Rhc8", text: "A torre preta disputa a coluna `c`." },
+    {
+      san: "Qg4",
+      text: "A dama vem para `g4` e, junto com o cavalo, ameaça `g7`.",
+      arrows: [
+        { from: "g4", to: "g7", tone: "hint" },
+        { from: "e6", to: "g7", tone: "hint" },
+      ],
+    },
+    { san: "g6", text: "O peão sai de `g7` e fecha a coluna `g`." },
+    {
+      san: "Ng5+",
+      text: "O cavalo dá xeque em `g5` e, ao sair de `e6`, abre a coluna para a torre, que volta a atacar o cavalo de `e7`.",
+      arrows: [{ from: "e1", to: "e7", tone: "hint" }],
+    },
+    { san: "Ke8", text: "O rei volta para `e8`, e o cavalo fica cravado de novo." },
+    {
+      san: "Rxe7+",
+      text: "A torre toma o cavalo com xeque, onde o rei e a dama podem tomá-la. Nenhuma captura funciona. A dama preta precisa ficar em `d7`, tapando a diagonal da dama branca até `c8`: se ela sair, a torre de `c1` toma em `c8` com xeque. Se o rei tomar, a outra torre entra com xeque em `e1` e caça o rei.",
+      arrows: [{ from: "g4", to: "c8", tone: "hint" }],
+      lines: [
+        { title: "E se 22...Qxe7?", from: "after", moves: ["Qxe7", "Rxc8+", "Rxc8", "Qxc8+"] },
+        { title: "E se 22...Kxe7?", from: "after", moves: ["Kxe7", "Re1+", "Kd6", "Qb4+", "Rc5", "Re6+", "Qxe6", "Nxe6", "Kxe6", "Qxc5"] },
+        { title: "E se 22...Kd8?", from: "after", moves: ["Kd8", "Qxd7#"] },
+      ],
+    },
+    { san: "Kf8", text: "O rei foge para `f8`." },
+    {
+      san: "Rf7+",
+      text: "A torre segue o rei com xeque, protegida pelo cavalo de `g5`. Se o rei voltar para `e8`, a dama toma em `d7` com mate.",
+      lines: [{ title: "E se 23...Ke8?", from: "after", moves: ["Ke8", "Qxd7#"] }],
+    },
+    { san: "Kg8", text: "O rei vai para `g8`." },
+    {
+      san: "Rg7+",
+      text: "Mais um xeque, e agora a torre está sem proteção. Tomar com o rei deixa a dama de `d7` sem defesa. Tomar com a dama tira a guarda de `c8`: a torre de `c1` toma lá com xeque, e as brancas terminam com um cavalo a mais.",
+    },
+    { san: "Kh8", text: "O rei vai para o canto." },
+    {
+      san: "Rxh7+",
+      text: "A torre toma o peão com xeque, protegida pelo cavalo, e o rei só pode voltar para `g8`. Von Bardeleben se levantou e saiu da sala sem abandonar. Segundo um dos fiscais do torneio, Steinitz esperou cinquenta minutos para ganhar pelo tempo e depois mostrou ao público como vencia em todas as variantes. Von Bardeleben explicou que protestava contra os aplausos a cada vitória, e a organização proibiu os aplausos.",
+      lines: [
+        {
+          title: "E se 25...Kg8 26.Rg7+ Kh8?",
+          from: "after",
+          moves: ["Kg8", "Rg7+", "Kh8", "Qh4+", "Kxg7", "Qh7+", "Kf8", "Qh8+", "Ke7", "Qg7+", "Ke8", "Qg8+", "Ke7", "Qf7+", "Kd8", "Qf8+", "Qe8", "Nf7+", "Kd7", "Qd6#"],
+        },
+        { title: "E se 25...Kg8 26.Rg7+ Qxg7?", from: "after", moves: ["Kg8", "Rg7+", "Qxg7", "Rxc8+", "Rxc8", "Qxc8+"] },
+      ],
+    },
+  ],
+};
