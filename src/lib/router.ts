@@ -14,7 +14,8 @@ export type Route =
   | { name: "gameReview"; gameId: string }
   | { name: "lesson"; lessonId: string }
   | { name: "famous" }
-  | { name: "famousGame"; famousId: string }
+  /** A topic of the famous games, or one of the games: their ids never collide. */
+  | { name: "famousPage"; slug: string }
   | { name: "admin" }
   | { name: "reset" };
 
@@ -32,7 +33,7 @@ export function parseRoute(pathname: string): Route {
     case "licoes":
       return { name: "lesson", lessonId: second };
     case "famosas":
-      return second ? { name: "famousGame", famousId: second } : { name: "famous" };
+      return second ? { name: "famousPage", slug: second } : { name: "famous" };
     case "admin":
       return { name: "admin" };
     case "redefinir":
@@ -50,6 +51,7 @@ export const paths = {
   gameReview: (id: string) => `/partidas/${id}`,
   lesson: (id: string) => `/licoes/${id}`,
   famous: "/famosas",
+  famousTopic: (id: string) => `/famosas/${id}`,
   famousGame: (id: string) => `/famosas/${id}`,
   admin: "/admin",
 };

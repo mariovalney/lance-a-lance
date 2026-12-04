@@ -69,7 +69,7 @@ export const FamousViewer: FC<{ game: FamousGame }> = ({ game }) => {
 
   return (
     <div className="flex h-full flex-col bg-background">
-      <FamousHeader onBack={() => goBack(paths.famous)} subtitle={game.title} material={materialFor(shown.fen, game.side)} />
+      <FamousHeader onBack={() => goBack(paths.famousTopic(game.topic))} subtitle={game.title} material={materialFor(shown.fen, game.side)} />
 
       <main
         className="flex min-h-0 flex-1 flex-col overflow-y-auto"

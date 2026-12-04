@@ -1,4 +1,4 @@
-// The famous games: from the home card to the list, a section per topic, and into a game, walking
+// The famous games: from the home card to the topics, a topic's games and into a game, walking
 // the moves with the buttons and the keyboard, the passed pawn's area, a line
 // opened and closed by the back button, a reload keeping the move, and an
 // unknown game sent back to the list.
@@ -26,11 +26,16 @@ const { chromium } = require("playwright");
 
   await p.goto(base, { waitUntil: "networkidle" });
   await p.locator('section[aria-label="Partidas famosas"]').getByRole("button", { name: "Ver" }).click();
+  await p.locator("[data-famous-topic]").first().waitFor();
+  check(path() === "/famosas", `the home card opens the topics (${path()})`);
+  const topics = await p.locator("[data-famous-topic]").evaluateAll((els) => els.map((el) => el.getAttribute("data-famous-topic")));
+  check(topics.join(",") === "desenvolvimento,xeques,peao-passado", `in the course's order (${topics.join(", ")})`);
+  check((await p.locator('[data-famous-topic="xeques"]').textContent()).includes("Réti x Tartakower, Lasker x Thomas e A partida do século"), "each naming its games");
+  await p.screenshot({ path: `${OUT}/famous-topics.png` });
+
+  await p.locator('[data-famous-topic="peao-passado"]').click();
   await p.locator("[data-famous-id]").first().waitFor();
-  check(path() === "/famosas", `the home card opens the list (${path()})`);
-  check((await p.locator("[data-famous-id]").count()) === 6, "with six games");
-  const topics = await p.locator("[data-famous-topic]").evaluateAll((els) => els.map((el) => `${el.getAttribute("data-famous-topic")}:${el.querySelectorAll("[data-famous-id]").length}`));
-  check(topics.join(",") === "desenvolvimento:2,xeques:3,peao-passado:1", `in a section per topic (${topics.join(", ")})`);
+  check(path() === "/famosas/peao-passado" && (await p.locator("[data-famous-id]").count()) === 1, `a topic lists its games (${path()})`);
   check((await p.locator('[data-famous-id="botvinnik-capablanca-1938"]').textContent()).includes("Torneio AVRO"), "each with its description");
   await p.screenshot({ path: `${OUT}/famous-list.png` });
 
@@ -83,13 +88,17 @@ const { chromium } = require("playwright");
   check(s.ply === 34 && s.lines === 2, `17...Be6 has two lines (${JSON.stringify(s)})`);
   check((await p.locator("main[data-famous]").textContent()).includes("Be6 (bispo para e6)"), "with its move read out");
 
+  // Opened by its address, Voltar goes up to its topic, and from there to the topics.
   await p.getByRole("button", { name: "Voltar" }).click();
   await p.locator("[data-famous-id]").first().waitFor();
-  check(path() === "/famosas", `Voltar goes to the list (${path()})`);
+  check(path() === "/famosas/xeques" && (await p.locator("[data-famous-id]").count()) === 3, `Voltar goes to the game's topic (${path()})`);
+  await p.getByRole("button", { name: "Voltar" }).click();
+  await p.locator("[data-famous-topic]").first().waitFor();
+  check(path() === "/famosas", `and then to the topics (${path()})`);
 
   await p.goto(`${base}/famosas/nao-existe`, { waitUntil: "networkidle" });
-  await p.locator("[data-famous-id]").first().waitFor({ timeout: 5_000 }).catch(() => undefined);
-  check(path() === "/famosas", `an unknown game goes back to the list (${path()})`);
+  await p.locator("[data-famous-topic]").first().waitFor({ timeout: 5_000 }).catch(() => undefined);
+  check(path() === "/famosas", `an unknown game goes back to the topics (${path()})`);
 
   check(errors.length === 0, `no page errors (${errors.join(" | ") || "none"})`);
   console.log(`problems: ${problems.length ? problems.join(" ; ") : "none"}`);

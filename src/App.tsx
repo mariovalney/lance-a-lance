@@ -21,9 +21,9 @@ import { ResetScreen } from "@/components/home/ResetScreen";
 import { SignInScreen } from "@/components/home/SignInScreen";
 import { OfflineScreen } from "@/components/home/OfflineScreen";
 import { AdminScreen } from "@/components/admin/AdminScreen";
-import { FamousList } from "@/components/famous/FamousList";
+import { FamousList, FamousTopics } from "@/components/famous/FamousList";
 import { FamousViewer } from "@/components/famous/FamousViewer";
-import { findFamous } from "@/content/famous";
+import { FAMOUS_TOPICS, findFamous } from "@/content/famous";
 import { goBack, navigate, paths, useRoute } from "@/lib/router";
 
 /** A finished lesson run, shown at the lesson's address until the next run starts. */
@@ -165,17 +165,25 @@ const Shell: FC = () => {
   if (route.name === "famous") {
     return (
       <div className="h-full">
-        <FamousList />
+        <FamousTopics />
       </div>
     );
   }
 
-  if (route.name === "famousGame") {
-    const game = findFamous(route.famousId);
-    if (!game) return <Redirect to={paths.famous} />;
+  if (route.name === "famousPage") {
+    const game = findFamous(route.slug);
+    if (game) {
+      return (
+        <div className="h-full">
+          <FamousViewer key={game.id} game={game} />
+        </div>
+      );
+    }
+    const topic = FAMOUS_TOPICS.find((t) => t.id === route.slug);
+    if (!topic) return <Redirect to={paths.famous} />;
     return (
       <div className="h-full">
-        <FamousViewer key={game.id} game={game} />
+        <FamousList key={topic.id} topic={topic} />
       </div>
     );
   }

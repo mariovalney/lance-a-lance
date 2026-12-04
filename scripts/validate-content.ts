@@ -494,6 +494,8 @@ if (!process.env.ONLY || process.env.ONLY === "famosas") {
   const { FAMOUS_GAMES, FAMOUS_TOPICS } = await import("@/content/famous");
   for (const topic of FAMOUS_TOPICS) {
     if (!FAMOUS_GAMES.some((g) => g.topic === topic.id)) errors.push(`famosas: topic ${topic.id} has no game`);
+    // A topic and a game share /famosas/<id>, so their ids must not meet.
+    if (!/^[a-z0-9-]+$/.test(topic.id) || FAMOUS_GAMES.some((g) => g.id === topic.id)) errors.push(`famosas: topic ${topic.id} does not fit /famosas/<id> on its own`);
   }
   const ids = new Set<string>();
   let lines = 0;
