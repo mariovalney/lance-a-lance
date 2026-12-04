@@ -25,10 +25,10 @@ const { chromium } = require("playwright");
     for (let i = 0; i < ply; i += 1) await p.keyboard.press("ArrowRight");
   };
 
-  await p.goto(base, { waitUntil: "networkidle" });
+  await p.goto(base + "/aprender", { waitUntil: "networkidle" });
   await p.locator('section[aria-label="Partidas famosas"]').getByRole("button", { name: "Ver" }).click();
   await p.locator("[data-famous-topic]").first().waitFor();
-  check(path() === "/famosas", `the home card opens the topics (${path()})`);
+  check(path() === "/famosas", `the course card opens the topics (${path()})`);
   const topics = await p.locator("[data-famous-topic]").evaluateAll((els) => els.map((el) => el.getAttribute("data-famous-topic")));
   check(topics.join(",") === "desenvolvimento,armadilhas,xeques,ataque-ao-rei,estrategia", `in the course's order (${topics.join(", ")})`);
   check((await p.locator('[data-famous-topic="xeques"]').textContent()).includes("A Sempre-Viva, Réti x Tartakower e A partida do século"), "each naming its games, in the order they were played");

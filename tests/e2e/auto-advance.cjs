@@ -5,7 +5,7 @@ const { chromium } = require("playwright");
   const b = await chromium.launch();
   const { base: SITE, ctx } = await signedIn(b);
   const p = await ctx.newPage();
-  await p.goto(SITE, { waitUntil: "networkidle" });
+  await p.goto(SITE + "/aprender", { waitUntil: "networkidle" });
   await p.waitForTimeout(500);
   await p.getByRole("button", { name: /Valor das peças/ }).first().click();
   await p.waitForTimeout(200);

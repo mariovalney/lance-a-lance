@@ -38,7 +38,7 @@ export const BackupSection: FC = () => {
       const { xp } = backup.data.stats;
       const puzzles = backup.data.puzzleAttempts.length;
       const games = backup.data.games.length;
-      setNote({ tone: "ok", text: `Arquivo salvo com ${xp} XP, ${puzzles} ${puzzles === 1 ? "puzzle" : "puzzles"} e ${games} ${games === 1 ? "partida" : "partidas"}.` });
+      setNote({ tone: "ok", text: `Arquivo salvo com ${xp} XP, ${puzzles} ${puzzles === 1 ? "desafio" : "desafios"} e ${games} ${games === 1 ? "partida" : "partidas"}.` });
     } catch {
       setNote({ tone: "bad", text: "Não deu para montar o arquivo." });
     } finally {
@@ -68,7 +68,7 @@ export const BackupSection: FC = () => {
       <div className="flex flex-col gap-2">
         <Label className="text-[15px]">Cópia do progresso</Label>
         <p className="text-xs text-muted-foreground">
-          Um arquivo com o seu XP, as lições, os recordes e os históricos de puzzles e partidas. Importar substitui o que está aqui.
+          Um arquivo com o seu XP, as lições, os recordes e os históricos de desafios e partidas. Importar substitui o que está aqui.
         </p>
         <div className="grid grid-cols-2 gap-2">
           <Button variant="outline" className="gap-2" disabled={busy !== null} onClick={doExport}>
@@ -109,7 +109,7 @@ export const BackupSection: FC = () => {
         <DialogContent className="max-w-[22rem] rounded-2xl">
           <DialogHeader>
             <DialogTitle className="font-display">Zerar todo o progresso?</DialogTitle>
-            <DialogDescription>XP, estrelas, lições, puzzles e partidas voltam a zero. Não dá para desfazer.</DialogDescription>
+            <DialogDescription>XP, estrelas, lições, desafios e partidas voltam a zero. Não dá para desfazer.</DialogDescription>
           </DialogHeader>
           <DialogFooter className="flex-col gap-2 sm:flex-col sm:space-x-0">
             <Button variant="ghost" className="h-11 w-full rounded-xl" onClick={() => setConfirmReset(false)}>

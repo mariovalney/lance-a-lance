@@ -19,7 +19,7 @@ const { chromium } = require("playwright");
   await p.getByRole("button", { name: /Ver solução/ }).click();
   await p.waitForTimeout(6000);
   console.log("header after:", (await p.locator("header").first().textContent()).replace(/\s+/g, " "));
-  await p.getByRole("button", { name: "Puzzles recentes" }).click();
+  await p.getByRole("button", { name: "Desafios recentes" }).click();
   await p.waitForTimeout(700);
   const rows = await p.locator("[role=dialog] li").allTextContents();
   console.log("page1 rows:", rows.length, "| first:", rows[0].replace(/\s+/g, " "));

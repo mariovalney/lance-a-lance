@@ -11,6 +11,8 @@ import { ProgressProvider } from "@/lib/progress/ProgressContext";
 import { useProgress } from "@/lib/progress/useProgress";
 import { followingLesson, isRepeat } from "@/lib/progress/availability";
 import { HomeScreen } from "@/components/home/HomeScreen";
+import { LearnScreen } from "@/components/home/LearnScreen";
+import { FriendlyScreen } from "@/components/friendly/FriendlyScreen";
 import { LessonPlayer } from "@/components/lesson/LessonPlayer";
 import { ResultScreen } from "@/components/result/ResultScreen";
 import { PuzzleTrainer } from "@/components/trainer/PuzzleTrainer";
@@ -188,14 +190,23 @@ const Shell: FC = () => {
     );
   }
 
-  return (
-    <HomeScreen
-      onStart={(ref) => start(ref)}
-      onPuzzles={() => navigate(paths.trainer)}
-      onGame={() => navigate(paths.game)}
-      onFamous={() => navigate(paths.famous)}
-    />
-  );
+  if (route.name === "learn") {
+    return (
+      <div className="h-full">
+        <LearnScreen onStart={(ref) => start(ref)} onBack={goHome} />
+      </div>
+    );
+  }
+
+  if (route.name === "friendly") {
+    return (
+      <div className="h-full">
+        <FriendlyScreen onBack={goHome} />
+      </div>
+    );
+  }
+
+  return <HomeScreen />;
 };
 
 /**

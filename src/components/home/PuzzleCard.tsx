@@ -10,12 +10,12 @@ export const PuzzleCard: FC<{ onOpen: () => void }> = ({ onOpen }) => {
   const rating = stats.rating;
   const provisional = stats.played < PROVISIONAL_GAMES;
   return (
-    <section className="flex items-center gap-3 rounded-2xl border bg-card p-3.5" aria-label="Treino de puzzles">
+    <section className="flex items-center gap-3 rounded-2xl border bg-card p-3.5" aria-label="Desafios">
       <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-gold-soft text-gold" aria-hidden>
         <Puzzle className="h-5 w-5" />
       </div>
       <div className="flex min-w-0 flex-1 flex-col">
-        <span className="font-display text-base font-bold leading-tight">Treino de puzzles</span>
+        <span className="font-display text-base font-bold leading-tight">Desafios</span>
         <span className="text-sm text-muted-foreground">
           Rating <span className="font-mono font-semibold tabular text-foreground">{rating}{provisional ? "?" : ""}</span>
           {stats.played > 0 ? (
@@ -23,7 +23,7 @@ export const PuzzleCard: FC<{ onOpen: () => void }> = ({ onOpen }) => {
               {" "}· <span className="font-mono tabular">{stats.solved}</span> {stats.solved === 1 ? "resolvido" : "resolvidos"}
             </>
           ) : (
-            " · puzzles reais do Lichess"
+            " · táticas reais do Lichess"
           )}
         </span>
       </div>

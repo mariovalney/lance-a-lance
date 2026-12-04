@@ -15,7 +15,7 @@ export const GameCard: FC<{ onOpen: () => void }> = ({ onOpen }) => {
         <Swords className="h-5 w-5" />
       </div>
       <div className="flex min-w-0 flex-1 flex-col">
-        <span className="font-display text-base font-bold leading-tight">Partida</span>
+        <span className="font-display text-base font-bold leading-tight">Jogar</span>
         <span className="text-sm text-muted-foreground">
           Rating <span className="font-mono font-semibold tabular text-foreground">{rating}{provisional ? "?" : ""}</span>
           {stats.played > 0 && (

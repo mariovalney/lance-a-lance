@@ -11,6 +11,8 @@ export const CLIENT_PATHS: readonly RegExp[] = [
   /^\/partida$/,
   /^\/partidas$/,
   /^\/partidas\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/,
+  /^\/aprender$/,
+  /^\/amistoso$/,
   /^\/licoes\/m\d+-l\d+$/,
   /^\/famosas$/,
   /^\/famosas\/[a-z0-9-]+$/,

@@ -7,7 +7,7 @@ const SOURCES = [
   { label: "Xadrez e Educação Física, e-book do CAp-UERJ (CC BY 4.0)", href: "https://www.ppgeb.cap.uerj.br/wp-content/uploads/2021/08/2020Matheus-eBook-Xadrez.pdf" },
   { label: "Lichess Learn e Practice (ordem dos temas)", href: "https://lichess.org/practice" },
   { label: "Chess Fundamentals, Capablanca (domínio público)", href: "https://www.gutenberg.org/ebooks/33870" },
-  { label: "Banco de puzzles do Lichess (CC0), para as táticas", href: "https://database.lichess.org/#puzzles" },
+  { label: "Banco de desafios do Lichess (CC0), para as táticas", href: "https://database.lichess.org/#puzzles" },
   { label: "Nomes de aberturas do Lichess (CC0)", href: "https://github.com/lichess-org/chess-openings" },
   { label: "Partidas famosas: lances e contexto da Wikipedia", href: "https://en.wikipedia.org/wiki/List_of_chess_games" },
   { label: "Stockfish.js, o computador das partidas (GPL-3.0)", href: "https://github.com/nmrugg/stockfish.js" },

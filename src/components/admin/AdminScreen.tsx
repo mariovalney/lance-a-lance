@@ -193,7 +193,7 @@ export const AdminScreen: FC<{ onHome: () => void }> = ({ onHome }) => {
           <DialogHeader>
             <DialogTitle className="font-display">Apagar esta conta?</DialogTitle>
             <DialogDescription>
-              {confirmRemove?.email} perde o acesso, e o progresso, as estrelas e o histórico de puzzles vão junto. Não dá para
+              {confirmRemove?.email} perde o acesso, e o progresso, as estrelas e o histórico de desafios vão junto. Não dá para
               desfazer.
             </DialogDescription>
           </DialogHeader>

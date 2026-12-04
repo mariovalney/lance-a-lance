@@ -104,13 +104,13 @@ export const PuzzleTrainer: FC<{ onExit: () => void }> = ({ onExit }) => {
           <ArrowLeft className="!h-5 !w-5" />
         </Button>
         <div className="flex min-w-0 flex-1 flex-col">
-          <span className="font-display text-lg font-bold leading-tight">Puzzles</span>
+          <span className="font-display text-lg font-bold leading-tight">Desafios</span>
           <span className="text-xs text-muted-foreground">
             <span className="font-mono tabular">{stats?.solved ?? 0}</span> {(stats?.solved ?? 0) === 1 ? "resolvido" : "resolvidos"}
             {stats && stats.streak > 1 ? ` · ${stats.streak} seguidos` : ""}
           </span>
         </div>
-        <Button variant="ghost" size="icon" className="h-10 w-10 shrink-0 rounded-full" onClick={() => setHistoryOpen(true)} aria-label="Puzzles recentes">
+        <Button variant="ghost" size="icon" className="h-10 w-10 shrink-0 rounded-full" onClick={() => setHistoryOpen(true)} aria-label="Desafios recentes">
           <History className="!h-5 !w-5" />
         </Button>
         <div className="flex shrink-0 items-center gap-1.5 rounded-full bg-card px-3 py-1.5 shadow-[0_0_0_1px_hsl(var(--border))]">
@@ -153,7 +153,7 @@ export const PuzzleTrainer: FC<{ onExit: () => void }> = ({ onExit }) => {
         <SheetContent side="bottom" className="max-h-[85dvh] overflow-y-auto rounded-t-2xl">
           <SheetHeader>
             <SheetTitle className="font-display">Temas</SheetTitle>
-            <SheetDescription>As mesmas categorias do Lichess. O número é quantos puzzles há no app.</SheetDescription>
+            <SheetDescription>As mesmas categorias do Lichess. O número é quantos desafios há no app.</SheetDescription>
           </SheetHeader>
           <div className="flex flex-col gap-4 py-4">
             <FilterChip active={filter === null} label="Todos os temas" count={countFor(null)} onClick={() => chooseFilter(null)} />
@@ -187,10 +187,10 @@ export const PuzzleTrainer: FC<{ onExit: () => void }> = ({ onExit }) => {
         onOpenChange={setHistoryOpen}
         description={
           <>
-            {played} {played === 1 ? "puzzle" : "puzzles"} no total. Toque para refazer (não muda o rating).
+            {played} {played === 1 ? "desafio" : "desafios"} no total. Toque para refazer (não muda o rating).
           </>
         }
-        empty="Nenhum puzzle ainda."
+        empty="Nenhum desafio ainda."
         version={played}
         load={loadPuzzlePage}
         keyOf={(a) => a.id}
@@ -244,7 +244,7 @@ const TrainerDone: FC<{ puzzle: TrainerPuzzle; outcome: Outcome; onNext: () => v
             )}
           </p>
           <span className="text-xs text-muted-foreground">
-            Puzzle <span className="font-mono">{puzzle.i}</span> · rating <span className="font-mono tabular">{puzzle.r}</span>
+            Desafio <span className="font-mono">{puzzle.i}</span> · rating <span className="font-mono tabular">{puzzle.r}</span>
           </span>
         </div>
         {outcome.saving === "failed" && (
@@ -276,7 +276,7 @@ const TrainerDone: FC<{ puzzle: TrainerPuzzle; outcome: Outcome; onNext: () => v
             <RotateCcw className="!h-4 !w-4" /> Refazer
           </Button>
           <Button className="h-12 rounded-xl text-base font-bold" onClick={onNext} disabled={outcome.saving === "saving"} autoFocus>
-            Próximo puzzle
+            Próximo desafio
           </Button>
         </div>
       </div>
@@ -305,7 +305,7 @@ const AttemptRow: FC<{ attempt: PuzzleAttempt; onPick: (p: TrainerPuzzle) => voi
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="truncate text-sm font-semibold">{themesOf(p).slice(0, 3).map(themeLabel).join(", ")}</span>
         <span className="text-xs text-muted-foreground">
-          {STATUS_LABEL[h.status]} · puzzle <span className="font-mono tabular">{h.puzzleRating}</span> ·{" "}
+          {STATUS_LABEL[h.status]} · desafio <span className="font-mono tabular">{h.puzzleRating}</span> ·{" "}
           {new Date(h.at).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })}
         </span>
       </span>

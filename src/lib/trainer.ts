@@ -203,6 +203,6 @@ export function puzzleScreen(p: TrainerPuzzle): SequenceScreen {
     anyMateAtEnd: p.x === 1,
     wrong: (m) => `\`${m.san}\` não é o lance.`,
     success: "",
-    mistakeNote: "Puzzle",
+    mistakeNote: "Desafio",
   };
 }

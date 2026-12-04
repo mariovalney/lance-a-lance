@@ -8,6 +8,6 @@ const { chromium } = require("playwright");
   await attemptPuzzles(ctx.request, base, ids.map((id, k) => ({ id, status: k === 3 ? "erro" : "ok" })));
   const p = await ctx.newPage();
   await p.goto(base, { waitUntil: "networkidle" });
-  console.log((await p.locator("section[aria-label='Treino de puzzles']").textContent()).replace(/\s+/g, " "));
+  console.log((await p.locator("section[aria-label='Desafios']").textContent()).replace(/\s+/g, " "));
   await b.close();
 })();

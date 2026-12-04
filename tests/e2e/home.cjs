@@ -9,6 +9,9 @@ const { chromium } = require("playwright");
   await p.goto(SITE, { waitUntil: "networkidle" });
   await p.waitForTimeout(500);
   await p.screenshot({ path: S + "/home-unlocked.png" });
+  // The course lives on the Aprender page now; the home is a hub.
+  await p.locator("section[aria-label='Aprender']").getByRole("button").click();
+  await p.waitForTimeout(400);
   // Open the last module and start its last lesson directly.
   const mod = p.getByRole("button", { name: /Finais/ }).first();
   await mod.click();
@@ -30,7 +33,7 @@ const { chromium } = require("playwright");
   await p.reload({ waitUntil: "networkidle" });
   check(new URL(p.url()).pathname === lessonPath && (await p.locator("main").count()) > 0, "and a reload starts it again there");
   await p.goBack({ waitUntil: "networkidle" }).catch(() => undefined);
-  check(new URL(p.url()).pathname === "/" && (await p.getByRole("button", { name: /Finais/ }).count()) > 0, "the back button goes home");
+  check(new URL(p.url()).pathname === "/aprender" && (await p.getByRole("button", { name: /Finais/ }).count()) > 0, "the back button returns to the course");
   await p.goto(SITE + "/treino", { waitUntil: "networkidle" });
   await p.reload({ waitUntil: "networkidle" });
   check(new URL(p.url()).pathname === "/treino" && (await p.locator("main[data-solution]").count()) > 0, "the trainer survives a reload");
@@ -53,7 +56,7 @@ const { chromium } = require("playwright");
   backup.data.lessons = backup.data.lessons.filter((l) => l.lessonId !== "m9-l1");
   backup.data.lessons.push({ lessonId: "m9-l1", bestStars: 2, bestPct: 80, completions: 1, lastMistakes: [], firstCompletedAt: null, lastPlayedAt: null });
   await postOk(ctx.request, `${SITE}/api/backup`, backup);
-  await p.goto(SITE, { waitUntil: "networkidle" });
+  await p.goto(SITE + "/aprender", { waitUntil: "networkidle" });
   await p.getByRole("button", { name: /Aberturas/ }).first().click();
   await p.waitForTimeout(300);
   check((await p.locator("[data-updated]").count()) === 1, "a lesson done on an older version says Nova versão");
