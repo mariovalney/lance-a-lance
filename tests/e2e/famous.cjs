@@ -26,7 +26,7 @@ const { chromium } = require("playwright");
   };
 
   await p.goto(base + "/aprender", { waitUntil: "networkidle" });
-  await p.locator('section[aria-label="Partidas famosas"]').getByRole("button", { name: "Ver" }).click();
+  await p.locator('[aria-label="Partidas famosas"]').click();
   await p.locator("[data-famous-topic]").first().waitFor();
   check(path() === "/famosas", `the course card opens the topics (${path()})`);
   const topics = await p.locator("[data-famous-topic]").evaluateAll((els) => els.map((el) => el.getAttribute("data-famous-topic")));

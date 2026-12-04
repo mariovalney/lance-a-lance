@@ -1,6 +1,5 @@
 import type { FC } from "react";
 import { Swords } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { useProgress } from "@/lib/progress/useProgress";
 import { PROVISIONAL_GAMES } from "@/lib/progress/scoring";
 
@@ -10,7 +9,11 @@ export const GameCard: FC<{ onOpen: () => void }> = ({ onOpen }) => {
   const rating = stats.rating;
   const provisional = stats.played < PROVISIONAL_GAMES;
   return (
-    <section className="flex items-center gap-3 rounded-2xl border bg-card p-3.5" aria-label="Partida contra o computador">
+    <button
+      onClick={onOpen}
+      aria-label="Partida contra o computador"
+      className="flex w-full items-center gap-3 rounded-2xl border bg-card p-3.5 text-left transition-colors hover:bg-accent"
+    >
       <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary" aria-hidden>
         <Swords className="h-5 w-5" />
       </div>
@@ -23,11 +26,9 @@ export const GameCard: FC<{ onOpen: () => void }> = ({ onOpen }) => {
               {" "}· <span className="font-mono tabular">{stats.played}</span> {stats.played === 1 ? "partida" : "partidas"}
             </>
           )}
+          {stats.current && " · em andamento"}
         </span>
       </div>
-      <Button onClick={onOpen} className="h-10 shrink-0 rounded-xl px-4 font-bold">
-        {stats.current ? "Continuar" : "Jogar"}
-      </Button>
-    </section>
+    </button>
   );
 };

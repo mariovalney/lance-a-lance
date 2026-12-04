@@ -11,7 +11,7 @@ const { chromium } = require("playwright");
   p.on("pageerror", (e) => errors.push(e.message));
   await p.goto(base, { waitUntil: "networkidle" });
   await p.waitForTimeout(500);
-  await p.getByRole("button", { name: "Treinar" }).click();
+  await p.locator("[aria-label='Desafios']").click();
   await p.waitForTimeout(400);
   console.log("header:", (await p.locator("header").first().textContent()).replace(/\s+/g, " "));
   // Picking a legal-but-wrong move here is awkward, so log one puzzle as seen

@@ -1,6 +1,5 @@
 import type { FC } from "react";
 import { Puzzle } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { useProgress } from "@/lib/progress/useProgress";
 import { PROVISIONAL_GAMES } from "@/lib/progress/scoring";
 
@@ -10,7 +9,11 @@ export const PuzzleCard: FC<{ onOpen: () => void }> = ({ onOpen }) => {
   const rating = stats.rating;
   const provisional = stats.played < PROVISIONAL_GAMES;
   return (
-    <section className="flex items-center gap-3 rounded-2xl border bg-card p-3.5" aria-label="Desafios">
+    <button
+      onClick={onOpen}
+      aria-label="Desafios"
+      className="flex w-full items-center gap-3 rounded-2xl border bg-card p-3.5 text-left transition-colors hover:bg-accent"
+    >
       <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-gold-soft text-gold" aria-hidden>
         <Puzzle className="h-5 w-5" />
       </div>
@@ -27,9 +30,6 @@ export const PuzzleCard: FC<{ onOpen: () => void }> = ({ onOpen }) => {
           )}
         </span>
       </div>
-      <Button onClick={onOpen} className="h-10 shrink-0 rounded-xl px-4 font-bold">
-        Treinar
-      </Button>
-    </section>
+    </button>
   );
 };

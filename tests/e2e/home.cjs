@@ -9,8 +9,8 @@ const { chromium } = require("playwright");
   await p.goto(SITE, { waitUntil: "networkidle" });
   await p.waitForTimeout(500);
   await p.screenshot({ path: S + "/home-unlocked.png" });
-  // The course lives on the Aprender page now; the home is a hub.
-  await p.locator("section[aria-label='Aprender']").getByRole("button").click();
+  // The course lives on the Aprender page now; the home is a hub of clickable cards.
+  await p.locator("[aria-label='Aprender']").click();
   await p.waitForTimeout(400);
   // Open the last module and start its last lesson directly.
   const mod = p.getByRole("button", { name: /Finais/ }).first();

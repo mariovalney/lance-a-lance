@@ -53,7 +53,7 @@ const { chromium } = require("playwright");
     await p.locator("[data-exported]").waitFor({ state: "detached", timeout: 5_000 }).catch(() => undefined);
     return done;
   };
-  const card = p.locator("section[aria-label='Partida contra o computador']");
+  const card = p.locator("[aria-label='Partida contra o computador']");
   /** A judged move opens the engine's line in a dialog of its own; the review stays put. */
   const checkLine = async (marks) => {
     const judgedAt = marks.findIndex(Boolean);
@@ -93,7 +93,7 @@ const { chromium } = require("playwright");
   await p.goto(base, { waitUntil: "networkidle" });
   check((await card.textContent()).includes("Rating 800?"), "the home card starts at 800, provisional");
   await p.screenshot({ path: `${OUT}/game-home.png` });
-  await card.getByRole("button", { name: "Jogar" }).click();
+  await card.click();
   await p.screenshot({ path: `${OUT}/game-setup.png` });
 
   /* ---------- a rated game with white: reload, then abandon ---------- */
@@ -152,8 +152,8 @@ const { chromium } = require("playwright");
   await p.waitForTimeout(500);
   await p.getByRole("button", { name: "Voltar ao início" }).click();
   await p.waitForTimeout(300);
-  check((await card.getByRole("button", { name: "Continuar" }).count()) === 1, "leaving keeps the game, and the card offers to continue it");
-  await card.getByRole("button", { name: "Continuar" }).click();
+  check((await card.textContent()).includes("em andamento"), "leaving keeps the game, and the card says so");
+  await card.click();
   g = await myTurn();
   check(g.phase === "playing" && g.player === "b" && g.moves === 1, "the card brings the same game back");
   await p.getByRole("button", { name: "Abandonar" }).click();
