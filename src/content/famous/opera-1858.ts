@@ -9,7 +9,7 @@ export const OPERA: FamousGame = {
   year: 1858,
   result: "1-0",
   side: "w",
-  summary: "Desenvolvimento rápido contra peças paradas, até o mate com duas peças.",
+  topic: "desenvolvimento",
   intro:
     "Morphy jogou esta partida num camarote da Ópera de Paris, durante o espetáculo, contra dois nobres que decidiam juntos cada lance das pretas. Ela é usada até hoje para ensinar desenvolvimento: a cada lance, conte quantas peças de cada lado já saíram de casa.",
   source: { label: "Opera Game, na Wikipedia", href: "https://en.wikipedia.org/wiki/Opera_Game" },

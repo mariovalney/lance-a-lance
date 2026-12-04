@@ -491,7 +491,10 @@ if (!process.env.ONLY || process.env.ONLY === "analise") {
 if (!process.env.ONLY || process.env.ONLY === "famosas") {
   // Every famous game replays move by move with the exact SAN it is written in,
   // every ply has its comment, and every line is legal from where it starts.
-  const { FAMOUS_GAMES } = await import("@/content/famous");
+  const { FAMOUS_GAMES, FAMOUS_TOPICS } = await import("@/content/famous");
+  for (const topic of FAMOUS_TOPICS) {
+    if (!FAMOUS_GAMES.some((g) => g.topic === topic.id)) errors.push(`famosas: topic ${topic.id} has no game`);
+  }
   const ids = new Set<string>();
   let lines = 0;
   for (const game of FAMOUS_GAMES) {
@@ -499,7 +502,8 @@ if (!process.env.ONLY || process.env.ONLY === "famosas") {
     if (ids.has(game.id)) errors.push(`${where}: repeated id`);
     ids.add(game.id);
     if (!/^[a-z0-9-]+$/.test(game.id)) errors.push(`${where}: id does not fit the /famosas/<id> route`);
-    for (const text of [game.title, game.white, game.black, game.place, game.summary, game.intro, game.ending, game.source.label]) checkRich(where, text);
+    if (!FAMOUS_TOPICS.some((t) => t.id === game.topic)) errors.push(`${where}: topic ${game.topic} is not in FAMOUS_TOPICS`);
+    for (const text of [game.title, game.white, game.black, game.place, game.intro, game.ending, game.source.label]) checkRich(where, text);
     if (!/^https:\/\//.test(game.source.href)) errors.push(`${where}: source must be an https link`);
     const chess = new Chess();
     const fens = [chess.fen()];

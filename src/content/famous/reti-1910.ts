@@ -9,7 +9,7 @@ export const RETI: FamousGame = {
   year: 1910,
   result: "1-0",
   side: "w",
-  summary: "Um sacrifício de dama e um xeque duplo decidem em onze lances.",
+  topic: "xeques",
   intro:
     "Dois mestres que mais tarde mudariam o jogo das aberturas, numa partida de onze lances. As pretas ganham um cavalo, e no lance seguinte Réti entrega a dama para dar um xeque duplo. Repare no roque grande do lance 8: é ele que põe a torre na coluna `d`.",
   source: { label: "Double check, na Wikipedia", href: "https://en.wikipedia.org/wiki/Double_check" },

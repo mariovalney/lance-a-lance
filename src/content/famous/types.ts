@@ -13,6 +13,9 @@ export interface FamousLine {
   moves: string[];
 }
 
+/** The sections of the list, in the order the course teaches them (`FAMOUS_TOPICS`). */
+export type FamousTopic = "desenvolvimento" | "xeques" | "peao-passado";
+
 /** One move of a famous game, and the teacher's words on it. */
 export interface FamousMove {
   /** The move in SAN, check and mate signs included, as chess.js writes it. */
@@ -42,9 +45,9 @@ export interface FamousGame {
   ending?: string;
   /** The side the board is seen from: the one whose play the game teaches. */
   side: "w" | "b";
-  /** One line for the list: what the game shows. */
-  summary: string;
-  /** Before the first move: who played, and what to watch. */
+  /** The idea it teaches, the section of the list it is in. */
+  topic: FamousTopic;
+  /** Who played and what to watch: in the list, and again before the first move. */
   intro: RichString;
   moves: FamousMove[];
   /** Where the moves were checked. */

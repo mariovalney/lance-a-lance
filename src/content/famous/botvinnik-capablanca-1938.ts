@@ -10,7 +10,7 @@ export const BOTVINNIK_CAPABLANCA: FamousGame = {
   result: "1-0",
   ending: "Capablanca abandona.",
   side: "w",
-  summary: "Os peões do centro avançam até virar um peão passado, e um sacrifício de bispo o faz andar.",
+  topic: "peao-passado",
   intro:
     "Torneio AVRO, na Holanda. Botvinnik, que seria campeão do mundo dez anos depois, contra Capablanca, que já tinha sido. É uma aula de plano: as pretas ganham um peão na ala da dama, enquanto as brancas avançam os peões do centro até criar um peão passado. Quando ele está perto de virar dama, um sacrifício de bispo decide.",
   source: { label: "Botvinnik versus Capablanca, na Wikipedia", href: "https://en.wikipedia.org/wiki/Botvinnik_versus_Capablanca,_AVRO_1938" },

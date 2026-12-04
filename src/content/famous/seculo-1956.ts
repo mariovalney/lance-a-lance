@@ -9,7 +9,7 @@ export const SECULO: FamousGame = {
   year: 1956,
   result: "0-1",
   side: "b",
-  summary: "Aos 13 anos, Fischer entrega a dama e recolhe as peças brancas com xeques descobertos.",
+  topic: "xeques",
   intro:
     "Fischer tinha 13 anos e jogava com as pretas contra Donald Byrne, um dos fortes mestres americanos da época, no Marshall Chess Club. Hans Kmoch, na revista Chess Review, chamou a partida de a partida do século. Byrne deixa o rei no centro, e Fischer abre a coluna `e` com sacrifícios. No lance 17, ele deixa a dama ser tomada e recupera muito mais com uma série de xeques.",
   source: { label: "Game of the Century, na Wikipedia", href: "https://en.wikipedia.org/wiki/Game_of_the_Century_(chess)" },

@@ -1,4 +1,4 @@
-// The famous games: from the home card to the list and into a game, walking
+// The famous games: from the home card to the list, a section per topic, and into a game, walking
 // the moves with the buttons and the keyboard, the passed pawn's area, a line
 // opened and closed by the back button, a reload keeping the move, and an
 // unknown game sent back to the list.
@@ -29,6 +29,9 @@ const { chromium } = require("playwright");
   await p.locator("[data-famous-id]").first().waitFor();
   check(path() === "/famosas", `the home card opens the list (${path()})`);
   check((await p.locator("[data-famous-id]").count()) === 6, "with six games");
+  const topics = await p.locator("[data-famous-topic]").evaluateAll((els) => els.map((el) => `${el.getAttribute("data-famous-topic")}:${el.querySelectorAll("[data-famous-id]").length}`));
+  check(topics.join(",") === "desenvolvimento:2,xeques:3,peao-passado:1", `in a section per topic (${topics.join(", ")})`);
+  check((await p.locator('[data-famous-id="botvinnik-capablanca-1938"]').textContent()).includes("Torneio AVRO"), "each with its description");
   await p.screenshot({ path: `${OUT}/famous-list.png` });
 
   await p.locator('[data-famous-id="botvinnik-capablanca-1938"]').click();

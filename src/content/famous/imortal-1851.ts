@@ -9,7 +9,7 @@ export const IMORTAL: FamousGame = {
   year: 1851,
   result: "1-0",
   side: "w",
-  summary: "Anderssen entrega um bispo, as duas torres e a dama, e dá mate com as peças menores.",
+  topic: "desenvolvimento",
   intro:
     "Uma partida amistosa, jogada num intervalo do torneio de Londres de 1851. Anderssen entrega um bispo, as duas torres e a dama, e dá mate com as três peças menores que sobraram. Vários lances não resistem ao computador, mas a partida mostra o xadrez da época: desenvolver rápido, atacar o rei e deixar o material para depois.",
   source: { label: "Immortal Game, na Wikipedia", href: "https://en.wikipedia.org/wiki/Immortal_Game" },
