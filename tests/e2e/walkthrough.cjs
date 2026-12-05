@@ -49,6 +49,9 @@ fs.mkdirSync(OUT, { recursive: true });
   await page.goto(base, { waitUntil: "networkidle" });
   await page.waitForTimeout(500);
   if (SHOTS) await page.screenshot({ path: `${OUT}/${SCHEME}-home.png` });
+  await page.locator("[aria-label='Aprender']").click();
+  await page.waitForTimeout(300);
+  if (SHOTS) await page.screenshot({ path: `${OUT}/${SCHEME}-aprender.png` });
   await page.getByRole("button", { name: /^(Começar|Praticar)/ }).first().click();
 
   const tap = async (sq) => {
