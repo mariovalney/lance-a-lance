@@ -23,9 +23,16 @@ export interface Position extends PositionInfo {
   moves: { move: FriendlyMove; after: PositionInfo }[];
 }
 
+/** How the computer picks its move: a search `depth` moves deep within `ms`, or, by chance, a random move. */
+export interface Think {
+  ms: number;
+  depth: number;
+  randomMove: number;
+}
+
 /**
  * A whole game, replayed from its start each time, so the worker keeps nothing
- * between requests. With `think`, the side to move plays the searched move.
+ * between requests. With `think`, the side to move plays the computer's move.
  */
 export interface Ask {
   id: number;
@@ -33,8 +40,7 @@ export interface Ask {
   /** The starting FEN; null is the variant's usual one. */
   start: string | null;
   moves: string[];
-  /** Search budget in ms. */
-  think?: number;
+  think?: Think;
 }
 
 export type Answer =

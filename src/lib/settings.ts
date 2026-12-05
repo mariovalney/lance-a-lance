@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import type { FriendlyLevelId } from "@/lib/friendly/levels";
 
 export interface Settings {
   /** Where the board letters and numbers go. */
@@ -10,6 +11,8 @@ export interface Settings {
   gameLevel?: number;
   gameSide?: "w" | "b" | "random";
   gameAssisted?: boolean;
+  /** The friendly opponent's level, the same for the four modes. */
+  friendlyLevel?: FriendlyLevelId;
 }
 
 const KEY = "lance-a-lance:settings:v1";

@@ -97,7 +97,6 @@ function evalWhite(board: Board, variant: FriendlyVariant): number {
 
 /* --------------------------------- search --------------------------------- */
 
-const MAX_DEPTH = 6;
 /** Moves within this many centipawns of the best are played interchangeably. */
 const VARIETY = 16;
 
@@ -155,13 +154,14 @@ function negamax(
 }
 
 /**
- * Iterative deepening to a time budget. Each root move is searched on a full
- * window so the scores stay comparable, then one of the near-best is picked at
- * random, which keeps the opponent from repeating the same game every time.
- * Never among wins or losses it can see: a win goes by its shortest road and a
- * loss is put off as long as it can be.
+ * Iterative deepening to `maxDepth` moves or the time budget, whichever comes
+ * first. Each root move is searched on a full window so the scores stay
+ * comparable, then one of the near-best is picked at random, which keeps the
+ * opponent from repeating the same game every time. Never among wins or losses
+ * it can see: a win goes by its shortest road and a loss is put off as long as
+ * it can be.
  */
-export function searchBest(board: Board, variant: FriendlyVariant, budgetMs: number): string | null {
+export function searchBest(board: Board, variant: FriendlyVariant, budgetMs: number, maxDepth: number): string | null {
   let moves = board.legalMoves().split(" ").filter(Boolean);
   if (!moves.length) return null;
   if (moves.length === 1) return moves[0];
@@ -171,7 +171,7 @@ export function searchBest(board: Board, variant: FriendlyVariant, budgetMs: num
   const deadline = Date.now() + budgetMs;
   let scored = moves.map((m) => ({ m, s: 0 }));
 
-  for (let depth = 1; depth <= MAX_DEPTH; depth++) {
+  for (let depth = 1; depth <= maxDepth; depth++) {
     const round: { m: string; s: number }[] = [];
     let aborted = false;
     for (const m of moves) {

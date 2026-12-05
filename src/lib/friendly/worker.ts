@@ -7,8 +7,9 @@ import Module, { type Board, type FairyStockfish, type ModuleOptions } from "ffi
 import wasmUrl from "ffish-es6/ffish.wasm?url";
 import { parsePlacement, type PieceChar } from "@/lib/chess/fen";
 import type { Square } from "@/lib/chess/squares";
-import type { Answer, Ask, FriendlyMove, Position, PositionInfo } from "./protocol";
+import type { Answer, Ask, FriendlyMove, Position, PositionInfo, Think } from "./protocol";
 import { searchBest } from "./search";
+import type { FriendlyVariant } from "./variants";
 
 /** Emscripten's hook for loading the wasm by hand, which ffish's typings leave out. */
 type Options = ModuleOptions & {
@@ -67,20 +68,22 @@ function position(board: Board): Position {
 }
 
 /** The computer's move, searched on a copy so nothing the search does can reach the game. */
-function think(ff: FairyStockfish, board: Board, ask: Ask, budgetMs: number): string | null {
-  const scratch = new ff.Board(ask.variant.engineVariant, board.fen(), Boolean(ask.variant.chess960));
+function think(ff: FairyStockfish, board: Board, variant: FriendlyVariant, how: Think): string | null {
+  const moves = legal(board);
+  if (!moves.length) return null;
+  const random = () => moves[Math.floor(Math.random() * moves.length)];
+  if (Math.random() < how.randomMove) return random();
+  const scratch = new ff.Board(variant.engineVariant, board.fen(), Boolean(variant.chess960));
   let uci: string | null = null;
   try {
-    uci = searchBest(scratch, ask.variant, budgetMs);
+    uci = searchBest(scratch, variant, how.ms, how.depth);
   } catch {
     uci = null;
   } finally {
     scratch.delete();
   }
   // A search that comes back empty must still not stall the game.
-  const moves = legal(board);
-  if (uci && moves.includes(uci)) return uci;
-  return moves.length ? moves[Math.floor(Math.random() * moves.length)] : null;
+  return uci && moves.includes(uci) ? uci : random();
 }
 
 self.onmessage = async (e: MessageEvent<Ask>) => {
@@ -94,8 +97,8 @@ self.onmessage = async (e: MessageEvent<Ask>) => {
       const illegal = ask.moves.find((m) => !board.push(m));
       if (illegal) throw new Error(`illegal move ${illegal}`);
       let played: FriendlyMove | null = null;
-      if (ask.think !== undefined && !board.isGameOver()) {
-        const uci = think(ff, board, ask, ask.think);
+      if (ask.think && !board.isGameOver()) {
+        const uci = think(ff, board, ask.variant, ask.think);
         if (uci) {
           played = describe(board, uci, parsePlacement(board.fen()));
           board.push(uci);

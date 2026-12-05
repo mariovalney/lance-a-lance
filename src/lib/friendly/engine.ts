@@ -7,11 +7,12 @@
  */
 import { isWhitePiece, parsePlacement, type PieceChar } from "@/lib/chess/fen";
 import type { Square } from "@/lib/chess/squares";
+import type { FriendlyLevel } from "./levels";
 import { countChecks, describeOutcome, type FriendlyColor, type FriendlyOutcome } from "./outcome";
 import type { Answer, Ask, FriendlyMove, Position } from "./protocol";
 import type { FriendlyVariant } from "./variants";
 
-/** How long the computer searches each move. */
+/** The longest the computer searches a move; the easier levels stop sooner, at their depth. */
 const THINK_MS = 650;
 
 /* ------------------------------ Chess960 setup ---------------------------- */
@@ -98,6 +99,7 @@ export interface FriendlyReply {
 export class FriendlyEngine {
   readonly humanColor: FriendlyColor = "white";
   readonly variant: FriendlyVariant;
+  readonly level: FriendlyLevel;
   lastMove: [string, string] | null = null;
 
   private readonly searcher: FriendlySearcher;
@@ -106,17 +108,18 @@ export class FriendlyEngine {
   private position: Position;
   private pieces: Map<Square, PieceChar>;
 
-  private constructor(variant: FriendlyVariant, searcher: FriendlySearcher, start: string, position: Position) {
+  private constructor(variant: FriendlyVariant, level: FriendlyLevel, searcher: FriendlySearcher, start: string, position: Position) {
     this.variant = variant;
+    this.level = level;
     this.searcher = searcher;
     this.start = start;
     this.position = position;
     this.pieces = parsePlacement(position.fen);
   }
 
-  static async create(variant: FriendlyVariant, searcher: FriendlySearcher): Promise<FriendlyEngine> {
+  static async create(variant: FriendlyVariant, level: FriendlyLevel, searcher: FriendlySearcher): Promise<FriendlyEngine> {
     const first = await searcher.ask({ variant, start: variant.chess960 ? random960Fen() : null, moves: [] });
-    return new FriendlyEngine(variant, searcher, first.start, first.position);
+    return new FriendlyEngine(variant, level, searcher, first.start, first.position);
   }
 
   get fen(): string {
@@ -171,7 +174,8 @@ export class FriendlyEngine {
   /** Asks the worker for the computer's move. The game stays as it is until `play` takes it. */
   async reply(): Promise<FriendlyReply> {
     if (this.over || this.turn === this.humanColor) throw new Error("not the computer's turn");
-    const answer = await this.searcher.ask({ variant: this.variant, start: this.start, moves: this.moves, think: THINK_MS });
+    const { depth, randomMove } = this.level;
+    const answer = await this.searcher.ask({ variant: this.variant, start: this.start, moves: this.moves, think: { ms: THINK_MS, depth, randomMove } });
     if (!answer.played) throw new Error("no move came back");
     return { move: answer.played, position: answer.position };
   }

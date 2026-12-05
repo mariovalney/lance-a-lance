@@ -1,7 +1,7 @@
-// The friendly games: the picker, a real move answered by the engine the way a
-// game's is (in its own time, with sound, the screen still drawing), the back
-// navigation from a game, and a wasm that does not load. Runs against a running
-// server.
+// The friendly games: the picker and its level, kept on the device; a real move
+// answered by the engine the way a game's is (in its own time, with sound, the
+// screen still drawing); the back navigation from a game; and a wasm that does
+// not load. Runs against a running server.
 //
 //   URL=http://127.0.0.1:3111 pnpm e2e:friendly
 const { chromium } = require("playwright");
@@ -42,13 +42,22 @@ const { chromium } = require("playwright");
   check(path() === "/amistoso", `the home widget opens the picker (${path()})`);
   const variants = await p.locator("[data-variant]").evaluateAll((els) => els.map((el) => el.getAttribute("data-variant")));
   check(variants.join(",") === "kingofthehill,3check,racingkings,chess960", `four modes, in order (${variants.join(",")})`);
+  const levels = () =>
+    p.locator("[data-friendly-level]").evaluateAll((els) => els.map((el) => `${el.getAttribute("data-friendly-level")}:${el.getAttribute("aria-pressed")}`).join(","));
+  check((await levels()) === "facil:false,medio:true,dificil:false", `three levels, Médio until one is picked (${await levels()})`);
   await p.screenshot({ path: `${OUT}/friendly-picker.png` });
+
+  /* ---------- the level picked stays on the device ---------- */
+  await p.locator('[data-friendly-level="facil"]').click();
+  await p.reload({ waitUntil: "networkidle" });
+  check((await levels()) === "facil:true,medio:false,dificil:false", `the level picked stays after a reload (${await levels()})`);
 
   /* ---------- a game has its own address and the engine answers a move ---------- */
   await p.locator('[data-variant="kingofthehill"]').click();
   check(path() === "/amistoso/kingofthehill", `the game has its own address (${path()})`);
   check(await until((s) => s.phase === "playing"), "the board loads and the game starts");
   check((await state()).turn === "white" && (await state()).ply === 0, "you move first");
+  check((await state()).level === "facil", `at the level picked (${(await state()).level})`);
 
   const reply = await p.evaluate(async () => {
     const el = document.querySelector("[data-friendly]");

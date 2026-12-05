@@ -6,9 +6,11 @@ import type { BoardSpec } from "@/content/types";
 import type { Square } from "@/lib/chess/squares";
 import { atLeast, MIN_THINK_MS } from "@/lib/engine/pace";
 import { FriendlyEngine, FriendlySearcher } from "@/lib/friendly/engine";
+import { friendlyLevel } from "@/lib/friendly/levels";
 import type { FriendlyOutcome } from "@/lib/friendly/outcome";
 import type { FriendlyMove } from "@/lib/friendly/protocol";
 import type { FriendlyVariant } from "@/lib/friendly/variants";
+import { getSettings } from "@/lib/settings";
 import { moveSound, playSound } from "@/lib/sound";
 
 declare global {
@@ -63,6 +65,8 @@ const GameInstance: FC<{
   onExit: () => void;
   onRestart: () => void;
 }> = ({ variant, searcher, onExit, onRestart }) => {
+  // Read once: a level picked on the modes screen counts from the next game.
+  const [level] = useState(() => friendlyLevel(getSettings().friendlyLevel));
   const engineRef = useRef<FriendlyEngine | null>(null);
   const endSound = useRef<number | undefined>(undefined);
   const [phase, setPhase] = useState<Phase>("loading");
@@ -126,7 +130,7 @@ const GameInstance: FC<{
 
   useEffect(() => {
     let alive = true;
-    FriendlyEngine.create(variant, searcher())
+    FriendlyEngine.create(variant, level, searcher())
       .then((eng) => {
         if (!alive) return;
         engineRef.current = eng;
@@ -140,7 +144,7 @@ const GameInstance: FC<{
       alive = false;
       engineRef.current = null;
     };
-  }, [variant, searcher, sync]);
+  }, [variant, level, searcher, sync]);
 
   useEffect(() => {
     window.__friendlyMove = (uci: string) => {
@@ -218,6 +222,7 @@ const GameInstance: FC<{
       className="flex h-full flex-col bg-background"
       data-friendly={JSON.stringify({
         variant: variant.id,
+        level: level.id,
         phase,
         turn,
         ply,
