@@ -70,6 +70,11 @@ export class FriendlySearcher {
     });
   }
 
+  /** Whether the worker itself failed, so the next game needs a new one. */
+  get broken(): boolean {
+    return this.failed !== null;
+  }
+
   private fail(error: Error): void {
     this.failed = error;
     for (const waiter of this.waiting.values()) waiter.reject(error);

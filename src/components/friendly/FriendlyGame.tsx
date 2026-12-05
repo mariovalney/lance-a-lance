@@ -33,7 +33,13 @@ function useSearcher(): () => FriendlySearcher {
     },
     [],
   );
-  return useCallback(() => (ref.current ??= new FriendlySearcher()), []);
+  return useCallback(() => {
+    if (ref.current?.broken) {
+      ref.current.dispose();
+      ref.current = null;
+    }
+    return (ref.current ??= new FriendlySearcher());
+  }, []);
 }
 
 /** Each game is its own instance (remounted on restart), so its state starts fresh. */

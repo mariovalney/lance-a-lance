@@ -1,6 +1,7 @@
 // The friendly games: the picker, a real move answered by the engine the way a
-// game's is (in its own time, with sound, the screen still drawing), and the
-// back navigation from a game. Runs against a running server.
+// game's is (in its own time, with sound, the screen still drawing), the back
+// navigation from a game, and a wasm that does not load. Runs against a running
+// server.
 //
 //   URL=http://127.0.0.1:3111 pnpm e2e:friendly
 const { chromium } = require("playwright");
@@ -26,11 +27,11 @@ const { chromium } = require("playwright");
     if (!ok) problems.push(what);
   };
   const path = () => new URL(p.url()).pathname;
-  const state = async () => JSON.parse(await p.locator("[data-friendly]").getAttribute("data-friendly"));
-  const until = async (pred) => {
+  const state = async (page = p) => JSON.parse(await page.locator("[data-friendly]").getAttribute("data-friendly"));
+  const until = async (pred, page = p) => {
     for (let i = 0; i < 100; i++) {
-      if (pred(await state())) return true;
-      await p.waitForTimeout(100);
+      if (pred(await state(page))) return true;
+      await page.waitForTimeout(100);
     }
     return false;
   };
@@ -101,6 +102,18 @@ const { chromium } = require("playwright");
   await p.goto(base + "/amistoso/naoexiste", { waitUntil: "networkidle" });
   await p.waitForTimeout(300);
   check(path() === "/amistoso", `an unknown mode falls back to the picker (${path()})`);
+
+  /* ---------- a wasm that does not load shows the error, and a new game tries again ---------- */
+  // Without the service worker, so the route sees the worker's own fetch.
+  const { ctx: cut } = await signedIn(b, { serviceWorkers: "block" });
+  await cut.route(/\.wasm$/, (route) => route.abort());
+  const q = await cut.newPage();
+  q.on("pageerror", (e) => errors.push(e.message));
+  await q.goto(base + "/amistoso/kingofthehill", { waitUntil: "networkidle" });
+  check(await until((s) => s.phase === "error", q), "a wasm that does not load ends in the error, not loading forever");
+  await cut.unroute(/\.wasm$/);
+  await q.locator("[aria-label='Novo jogo']").click();
+  check(await until((s) => s.phase === "playing", q), "and a new game tries again");
 
   console.log(`problems: ${problems.length ? problems.join(" ; ") : "none"}`);
   console.log("errors", errors.length ? errors : "none");

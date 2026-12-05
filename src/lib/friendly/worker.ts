@@ -3,14 +3,41 @@
  * Stockfish, so the board keeps animating while the computer thinks. ffish.js
  * (Fairy-Stockfish compiled to WebAssembly, ~900 KB) loads here and nowhere else.
  */
-import Module, { type Board, type FairyStockfish } from "ffish-es6";
+import Module, { type Board, type FairyStockfish, type ModuleOptions } from "ffish-es6";
 import wasmUrl from "ffish-es6/ffish.wasm?url";
 import { parsePlacement, type PieceChar } from "@/lib/chess/fen";
 import type { Square } from "@/lib/chess/squares";
 import type { Answer, Ask, FriendlyMove, Position, PositionInfo } from "./protocol";
 import { searchBest } from "./search";
 
-const ffish: Promise<FairyStockfish> = Module({ locateFile: () => wasmUrl });
+/** Emscripten's hook for loading the wasm by hand, which ffish's typings leave out. */
+type Options = ModuleOptions & {
+  instantiateWasm(imports: WebAssembly.Imports, done: (instance: WebAssembly.Instance) => void): object;
+};
+
+let ffish: Promise<FairyStockfish> | null = null;
+
+/**
+ * Loads ffish once. Its glue never reports a wasm that failed to load, which
+ * left the game loading forever, so the wasm is loaded here; a failed load is
+ * tried again on the next request.
+ */
+function load(): Promise<FairyStockfish> {
+  ffish ??= new Promise<FairyStockfish>((resolve, reject) => {
+    const options: Options = {
+      instantiateWasm(imports, done) {
+        WebAssembly.instantiateStreaming(fetch(wasmUrl), imports).then((r) => done(r.instance), reject);
+        return {};
+      },
+      onAbort: (what) => reject(new Error(String(what))),
+    };
+    Module(options).then(resolve, reject);
+  }).catch((error: unknown) => {
+    ffish = null;
+    throw error;
+  });
+  return ffish;
+}
 
 function legal(board: Board): string[] {
   return board.legalMoves().split(" ").filter(Boolean);
@@ -60,7 +87,7 @@ self.onmessage = async (e: MessageEvent<Ask>) => {
   const ask = e.data;
   let answer: Answer;
   try {
-    const ff = await ffish;
+    const ff = await load();
     const start = ask.start ?? ff.startingFen(ask.variant.engineVariant);
     const board = new ff.Board(ask.variant.engineVariant, start, Boolean(ask.variant.chess960));
     try {
