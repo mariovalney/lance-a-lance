@@ -595,6 +595,37 @@ if (!process.env.ONLY || process.env.ONLY === "amistoso") {
     if (got !== c.expected) errors.push(`amistoso (${c.name}): esperava "${c.expected}", veio "${got}"`);
   }
   console.log(`amistoso: ${cases.length} desfechos checados`);
+
+  // The opponent takes a win in one whenever there is one, whatever move it
+  // picks among the near-best, and a search cut short by its clock leaves the
+  // board as it found it.
+  const { searchBest } = await import("@/lib/friendly/search");
+  const wins: { name: string; variant: string; fen: string }[] = [
+    { name: "rei sobe ao centro", variant: "kingofthehill", fen: "8/8/4k3/8/8/8/8/4K3 b - - 0 1" },
+    { name: "terceiro xeque", variant: "3check", fen: "r3k3/8/8/8/8/8/8/4K3 b - - 3+1 0 1" },
+    { name: "rei chega à oitava", variant: "racingkings", fen: "8/1k6/8/8/8/8/8/6K1 b - - 0 1" },
+    { name: "mate em um", variant: "chess960", fen: "6k1/5ppp/8/8/8/8/8/R3K3 w - - 0 1" },
+  ];
+  for (const c of wins) {
+    const variant = findVariant(c.variant)!;
+    for (let run = 0; run < 3; run++) {
+      const board = new ff.Board(variant.engineVariant, c.fen, Boolean(variant.chess960));
+      const mover = board.turn() ? "1-0" : "0-1";
+      const move = searchBest(board, variant, 100);
+      const won = move !== null && board.push(move) && board.isGameOver() && board.result() === mover;
+      board.delete();
+      if (!won) errors.push(`amistoso (${c.name}): o computador jogou ${move ?? "nada"} e não venceu`);
+    }
+  }
+  const busy = new ff.Board("3check", ff.startingFen("3check"), false);
+  busy.pushMoves("e2e4 e7e5 g1f3 b8c6 f1c4 g8f6 d2d3 f8c5");
+  const before = `${busy.fen()} | ${busy.moveStack()}`;
+  const legal = busy.legalMoves().split(" ");
+  const cut = searchBest(busy, findVariant("3check")!, 5);
+  if (`${busy.fen()} | ${busy.moveStack()}` !== before) errors.push("amistoso: a busca interrompida pelo relógio mexeu no tabuleiro");
+  if (!cut || !legal.includes(cut)) errors.push(`amistoso: a busca interrompida devolveu ${cut ?? "nada"}, que não é lance legal`);
+  busy.delete();
+  console.log(`amistoso: ${wins.length} vitórias em um lance e uma busca interrompida checadas`);
 }
 
 if (errors.length) {

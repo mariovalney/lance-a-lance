@@ -11,6 +11,8 @@ import type { FriendlyVariant } from "./variants";
 const PV: Record<string, number> = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 0 };
 const MATE = 1_000_000;
 const INF = MATE * 4;
+/** Past this, a score is a win or a loss the search has seen to its end. */
+const MATE_BOUND = MATE - 1000;
 
 /** How far the king is pulled toward the four central squares (King of the Hill). */
 const KOTH_PULL = 22;
@@ -156,6 +158,8 @@ function negamax(
  * Iterative deepening to a time budget. Each root move is searched on a full
  * window so the scores stay comparable, then one of the near-best is picked at
  * random, which keeps the opponent from repeating the same game every time.
+ * Never among wins or losses it can see: a win goes by its shortest road and a
+ * loss is put off as long as it can be.
  */
 export function searchBest(board: Board, variant: FriendlyVariant, budgetMs: number): string | null {
   let moves = board.legalMoves().split(" ").filter(Boolean);
@@ -189,6 +193,8 @@ export function searchBest(board: Board, variant: FriendlyVariant, budgetMs: num
     if (Date.now() > deadline) break;
   }
 
-  const top = scored.filter((x) => x.s >= scored[0].s - VARIETY);
+  const best = scored[0].s;
+  const slack = Math.abs(best) >= MATE_BOUND ? 0 : VARIETY;
+  const top = scored.filter((x) => x.s >= best - slack);
   return top[Math.floor(Math.random() * top.length)].m;
 }
