@@ -10,6 +10,7 @@
 import Module, { type Board, type FairyStockfish } from "ffish-es6";
 import wasmUrl from "ffish-es6/ffish.wasm?url";
 import { FILES } from "@/lib/chess/squares";
+import { countChecks, describeOutcome, type FriendlyColor, type FriendlyOutcome } from "./outcome";
 import type { FriendlyVariant } from "./variants";
 
 let ffishPromise: Promise<FairyStockfish> | null = null;
@@ -20,15 +21,6 @@ function loadFfish(): Promise<FairyStockfish> {
     ffishPromise = Module({ locateFile: () => wasmUrl });
   }
   return ffishPromise;
-}
-
-export type FriendlyColor = "white" | "black";
-
-export interface FriendlyOutcome {
-  winner: FriendlyColor | "draw";
-  humanWon: boolean;
-  /** A short, variant-aware line for the result card. */
-  reason: string;
 }
 
 /* ------------------------------- evaluation ------------------------------- */
@@ -325,11 +317,7 @@ export class FriendlyEngine {
 
   /** Three-check only: how many checks each side has delivered so far. */
   get checksGiven(): { white: number; black: number } | null {
-    if (this.variant.id !== "3check") return null;
-    const field = this.board.fen().split(" ").find((x) => x.indexOf("+") > 0);
-    if (!field) return null;
-    const [w, b] = field.split("+").map(Number);
-    return { white: 3 - w, black: 3 - b };
+    return this.variant.id === "3check" ? countChecks(this.board.fen()) : null;
   }
 
   private resolve(from: string, to: string): string | null {
@@ -383,35 +371,7 @@ export class FriendlyEngine {
 
   outcome(): FriendlyOutcome | null {
     if (!this.over) return null;
-    const r = this.board.result();
-    if (r === "1/2-1/2") return { winner: "draw", humanWon: false, reason: this.drawReason() };
-    const winner: FriendlyColor = r === "1-0" ? "white" : "black";
-    return { winner, humanWon: winner === this.humanColor, reason: this.winReason(winner) };
-  }
-
-  private winReason(winner: FriendlyColor): string {
-    switch (this.variant.id) {
-      case "kingofthehill": {
-        const king = winner === "white" ? "K" : "k";
-        return this.kingOnCenter(king) ? "O rei alcançou o centro." : "Xeque-mate.";
-      }
-      case "3check":
-        return "Três xeques no rei adversário.";
-      case "racingkings":
-        return "O rei cruzou a oitava fila.";
-      default:
-        return "Xeque-mate.";
-    }
-  }
-
-  private drawReason(): string {
-    if (this.variant.id === "racingkings") return "Os dois reis chegaram juntos.";
-    return this.board.isInsufficientMaterial() ? "Material insuficiente." : "Rei afogado.";
-  }
-
-  private kingOnCenter(kingChar: string): boolean {
-    const center = this.variant.chess960 ? [] : ["d4", "e4", "d5", "e5"];
-    return center.some((sq) => this.occupied[sq] === (kingChar === "K" ? "w" : "b"));
+    return describeOutcome(this.variant, this.board.fen(), this.board.result(), this.board.isInsufficientMaterial(), this.humanColor);
   }
 
   dispose(): void {

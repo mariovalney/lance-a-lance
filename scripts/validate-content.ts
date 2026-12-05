@@ -556,6 +556,47 @@ if (!process.env.ONLY || process.env.ONLY === "famosas") {
   console.log(`famosas: ${FAMOUS_GAMES.length} partidas e ${lines} linhas checadas`);
 }
 
+if (!process.env.ONLY || process.env.ONLY === "amistoso") {
+  // The result card's reason, on games played to their end in ffish itself, so
+  // the FEN it reads (the three-check field included) is the one ffish writes.
+  const { default: Module } = await import("ffish-es6");
+  const { readFileSync } = await import("node:fs");
+  const { createRequire } = await import("node:module");
+  // Node cannot fetch the wasm file, so it goes in as bytes: `wasmBinary` is a
+  // standard Emscripten option that ffish's typings leave out.
+  const wasmBinary = readFileSync(createRequire(import.meta.url).resolve("ffish-es6/ffish.wasm"));
+  const ff = await Module({ wasmBinary } as object);
+  const { describeOutcome } = await import("@/lib/friendly/outcome");
+  const { findVariant } = await import("@/lib/friendly/variants");
+  const cases: { name: string; variant: string; fen?: string; moves: string; expected: string }[] = [
+    { name: "mate com peão no centro", variant: "kingofthehill", fen: "6k1/5ppp/8/8/4P3/8/8/R3K3 w - - 0 1", moves: "a1a8", expected: "white: Xeque-mate." },
+    { name: "rei branco no centro", variant: "kingofthehill", fen: "4k3/8/8/8/8/4K3/8/8 w - - 0 1", moves: "e3e4", expected: "white: O rei alcançou o centro." },
+    { name: "rei preto no centro", variant: "kingofthehill", fen: "8/8/4k3/8/8/8/8/4K3 b - - 0 1", moves: "e6e5", expected: "black: O rei alcançou o centro." },
+    { name: "mate antes do terceiro xeque", variant: "3check", moves: "f2f3 e7e5 g2g4 d8h4", expected: "black: Xeque-mate." },
+    { name: "terceiro xeque", variant: "3check", fen: "4k3/8/8/8/8/8/8/R3K3 w - - 1+3 0 1", moves: "a1a8", expected: "white: Três xeques no rei adversário." },
+    { name: "rei na oitava fila", variant: "racingkings", fen: "8/6K1/1k6/8/8/8/8/8 w - - 0 1", moves: "g7g8", expected: "white: O rei cruzou a oitava fila." },
+    { name: "os dois reis na oitava", variant: "racingkings", fen: "8/1k4K1/8/8/8/8/8/8 w - - 0 1", moves: "g7g8 b7b8", expected: "draw: Os dois reis chegaram juntos." },
+    { name: "afogamento na corrida", variant: "racingkings", fen: "1r6/8/8/7k/8/8/7r/K7 w - - 0 1", moves: "", expected: "draw: Rei afogado." },
+    { name: "mate no 960", variant: "chess960", fen: "6k1/5ppp/8/8/8/8/8/R3K3 w - - 0 1", moves: "a1a8", expected: "white: Xeque-mate." },
+    { name: "afogamento", variant: "chess960", fen: "7k/5Q2/6K1/8/8/8/8/8 b - - 0 1", moves: "", expected: "draw: Rei afogado." },
+    { name: "material insuficiente", variant: "chess960", fen: "8/8/8/4k3/8/8/4K3/8 w - - 0 1", moves: "", expected: "draw: Material insuficiente." },
+  ];
+  for (const c of cases) {
+    const variant = findVariant(c.variant);
+    if (!variant) {
+      errors.push(`amistoso (${c.name}): a variante ${c.variant} não existe`);
+      continue;
+    }
+    const board = new ff.Board(variant.engineVariant, c.fen ?? ff.startingFen(variant.engineVariant), Boolean(variant.chess960));
+    const illegal = c.moves.split(" ").filter(Boolean).find((m) => !board.push(m));
+    const outcome = board.isGameOver() ? describeOutcome(variant, board.fen(), board.result(), board.isInsufficientMaterial(), "white") : null;
+    board.delete();
+    const got = illegal ? `lance ilegal ${illegal}` : outcome ? `${outcome.winner}: ${outcome.reason}` : "a partida não acabou";
+    if (got !== c.expected) errors.push(`amistoso (${c.name}): esperava "${c.expected}", veio "${got}"`);
+  }
+  console.log(`amistoso: ${cases.length} desfechos checados`);
+}
+
 if (errors.length) {
   console.error(`\n${errors.length} problema(s):`);
   for (const e of [...new Set(errors)].slice(0, 60)) console.error(" - " + e);

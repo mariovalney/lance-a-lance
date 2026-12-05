@@ -5,7 +5,8 @@ import { Button } from "@/components/ui/button";
 import type { BoardSpec } from "@/content/types";
 import type { Square } from "@/lib/chess/squares";
 // Type only: the engine (with ffish's wasm) is pulled on demand in the effect below.
-import type { FriendlyEngine, FriendlyOutcome } from "@/lib/friendly/engine";
+import type { FriendlyEngine } from "@/lib/friendly/engine";
+import type { FriendlyOutcome } from "@/lib/friendly/outcome";
 import type { FriendlyVariant } from "@/lib/friendly/variants";
 
 declare global {
@@ -157,6 +158,7 @@ const GameInstance: FC<{ variant: FriendlyVariant; onExit: () => void; onRestart
               ? "Sua vez"
               : "Vez do computador";
 
+  const result = outcome ? (outcome.winner === "draw" ? "draw" : outcome.humanWon ? "you" : "computer") : null;
   const spec: BoardSpec = { fen: fen ?? undefined, orientation: "white", lastMove: lastMove ?? undefined };
 
   return (
@@ -168,7 +170,7 @@ const GameInstance: FC<{ variant: FriendlyVariant; onExit: () => void; onRestart
         turn,
         ply,
         over: phase === "over",
-        result: outcome ? (outcome.winner === "draw" ? "draw" : outcome.humanWon ? "you" : "computer") : null,
+        result,
         checks,
       })}
     >
@@ -229,7 +231,7 @@ const GameInstance: FC<{ variant: FriendlyVariant; onExit: () => void; onRestart
         )}
 
         {phase === "over" && outcome && (
-          <div className="rounded-2xl border bg-card p-5 text-center" data-friendly-result={outcome.humanWon ? "you" : outcome.winner}>
+          <div className="rounded-2xl border bg-card p-5 text-center" data-friendly-result={result}>
             <p className="font-display text-xl font-bold">
               {outcome.humanWon ? "Você venceu" : outcome.winner === "draw" ? "Empate" : "Você perdeu"}
             </p>
