@@ -1,0 +1,85 @@
+/**
+ * The friendly games' rules and opponent, off the main thread like the game's
+ * Stockfish, so the board keeps animating while the computer thinks. ffish.js
+ * (Fairy-Stockfish compiled to WebAssembly, ~900 KB) loads here and nowhere else.
+ */
+import Module, { type Board, type FairyStockfish } from "ffish-es6";
+import wasmUrl from "ffish-es6/ffish.wasm?url";
+import { parsePlacement, type PieceChar } from "@/lib/chess/fen";
+import type { Square } from "@/lib/chess/squares";
+import type { Answer, Ask, FriendlyMove, Position, PositionInfo } from "./protocol";
+import { searchBest } from "./search";
+
+const ffish: Promise<FairyStockfish> = Module({ locateFile: () => wasmUrl });
+
+function legal(board: Board): string[] {
+  return board.legalMoves().split(" ").filter(Boolean);
+}
+
+function info(board: Board): PositionInfo {
+  return { fen: board.fen(), over: board.isGameOver(), result: board.result(), insufficient: board.isInsufficientMaterial() };
+}
+
+function describe(board: Board, uci: string, pieces: Map<Square, PieceChar>): FriendlyMove {
+  const to = uci.slice(2, 4);
+  // En passant is the one capture with nothing on the square it lands on.
+  const captured = board.isCapture(uci) ? (pieces.get(to as Square)?.toLowerCase() ?? "p") : undefined;
+  return { uci, from: uci.slice(0, 2), to, san: board.sanMove(uci), captured };
+}
+
+function position(board: Board): Position {
+  const pieces = parsePlacement(board.fen());
+  const moves = legal(board).map((uci) => {
+    const move = describe(board, uci, pieces);
+    board.push(uci);
+    const after = info(board);
+    board.pop();
+    return { move, after };
+  });
+  return { ...info(board), moves };
+}
+
+/** The computer's move, searched on a copy so nothing the search does can reach the game. */
+function think(ff: FairyStockfish, board: Board, ask: Ask, budgetMs: number): string | null {
+  const scratch = new ff.Board(ask.variant.engineVariant, board.fen(), Boolean(ask.variant.chess960));
+  let uci: string | null = null;
+  try {
+    uci = searchBest(scratch, ask.variant, budgetMs);
+  } catch {
+    uci = null;
+  } finally {
+    scratch.delete();
+  }
+  // A search that comes back empty must still not stall the game.
+  const moves = legal(board);
+  if (uci && moves.includes(uci)) return uci;
+  return moves.length ? moves[Math.floor(Math.random() * moves.length)] : null;
+}
+
+self.onmessage = async (e: MessageEvent<Ask>) => {
+  const ask = e.data;
+  let answer: Answer;
+  try {
+    const ff = await ffish;
+    const start = ask.start ?? ff.startingFen(ask.variant.engineVariant);
+    const board = new ff.Board(ask.variant.engineVariant, start, Boolean(ask.variant.chess960));
+    try {
+      const illegal = ask.moves.find((m) => !board.push(m));
+      if (illegal) throw new Error(`illegal move ${illegal}`);
+      let played: FriendlyMove | null = null;
+      if (ask.think !== undefined && !board.isGameOver()) {
+        const uci = think(ff, board, ask, ask.think);
+        if (uci) {
+          played = describe(board, uci, parsePlacement(board.fen()));
+          board.push(uci);
+        }
+      }
+      answer = { id: ask.id, start, played, position: position(board) };
+    } finally {
+      board.delete();
+    }
+  } catch (err) {
+    answer = { id: ask.id, error: err instanceof Error ? err.message : String(err) };
+  }
+  self.postMessage(answer);
+};

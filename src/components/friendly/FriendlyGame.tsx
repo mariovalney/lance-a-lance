@@ -4,10 +4,12 @@ import { Board } from "@/components/board/Board";
 import { Button } from "@/components/ui/button";
 import type { BoardSpec } from "@/content/types";
 import type { Square } from "@/lib/chess/squares";
-// Type only: the engine (with ffish's wasm) is pulled on demand in the effect below.
-import type { FriendlyEngine } from "@/lib/friendly/engine";
+import { atLeast, MIN_THINK_MS } from "@/lib/engine/pace";
+import { FriendlyEngine, FriendlySearcher } from "@/lib/friendly/engine";
 import type { FriendlyOutcome } from "@/lib/friendly/outcome";
+import type { FriendlyMove } from "@/lib/friendly/protocol";
 import type { FriendlyVariant } from "@/lib/friendly/variants";
+import { moveSound, playSound } from "@/lib/sound";
 
 declare global {
   interface Window {
@@ -18,14 +20,45 @@ declare global {
 
 type Phase = "loading" | "playing" | "thinking" | "over" | "error";
 
+/** The result's sound waits for the last move's own, as in a game, where the result comes back from the server. */
+const END_SOUND_DELAY_MS = 250;
+
+/** The worker, made by the first game and closed with the screen, so "Jogar de novo" starts at once. */
+function useSearcher(): () => FriendlySearcher {
+  const ref = useRef<FriendlySearcher | null>(null);
+  useEffect(
+    () => () => {
+      ref.current?.dispose();
+      ref.current = null;
+    },
+    [],
+  );
+  return useCallback(() => (ref.current ??= new FriendlySearcher()), []);
+}
+
 /** Each game is its own instance (remounted on restart), so its state starts fresh. */
 export const FriendlyGame: FC<{ variant: FriendlyVariant; onExit: () => void }> = ({ variant, onExit }) => {
   const [nonce, setNonce] = useState(0);
-  return <GameInstance key={nonce} variant={variant} onExit={onExit} onRestart={() => setNonce((n) => n + 1)} />;
+  const searcher = useSearcher();
+  return (
+    <GameInstance
+      key={`${variant.id}:${nonce}`}
+      variant={variant}
+      searcher={searcher}
+      onExit={onExit}
+      onRestart={() => setNonce((n) => n + 1)}
+    />
+  );
 };
 
-const GameInstance: FC<{ variant: FriendlyVariant; onExit: () => void; onRestart: () => void }> = ({ variant, onExit, onRestart }) => {
+const GameInstance: FC<{
+  variant: FriendlyVariant;
+  searcher: () => FriendlySearcher;
+  onExit: () => void;
+  onRestart: () => void;
+}> = ({ variant, searcher, onExit, onRestart }) => {
   const engineRef = useRef<FriendlyEngine | null>(null);
+  const endSound = useRef<number | undefined>(undefined);
   const [phase, setPhase] = useState<Phase>("loading");
   const [fen, setFen] = useState<string | null>(null);
   const [turn, setTurn] = useState<"white" | "black">("white");
@@ -44,40 +77,52 @@ const GameInstance: FC<{ variant: FriendlyVariant; onExit: () => void; onRestart
     setChecks(eng.checksGiven);
   }, []);
 
-  const afterMove = useCallback(async () => {
-    const eng = engineRef.current;
-    if (!eng) return;
-    sync(eng);
-    setSelected(null);
-    setDots([]);
-    if (eng.over) {
-      setOutcome(eng.outcome());
-      setPhase("over");
-      return;
-    }
-    setPhase("thinking");
-    await eng.computerMove();
-    if (engineRef.current !== eng) return;
-    sync(eng);
-    if (eng.over) {
-      setOutcome(eng.outcome());
-      setPhase("over");
-    } else {
-      setPhase("playing");
-    }
-  }, [sync]);
+  useEffect(() => () => window.clearTimeout(endSound.current), []);
+
+  const ended = useCallback((eng: FriendlyEngine) => {
+    const result = eng.outcome();
+    setOutcome(result);
+    setPhase("over");
+    if (!result || result.winner === "draw") return;
+    const sound = result.humanWon ? "correct" : "wrong";
+    endSound.current = window.setTimeout(() => playSound(sound), END_SOUND_DELAY_MS);
+  }, []);
+
+  const reply = useCallback(
+    async (eng: FriendlyEngine) => {
+      setPhase("thinking");
+      try {
+        const answer = await atLeast(MIN_THINK_MS, eng.reply());
+        if (engineRef.current !== eng) return;
+        playSound(moveSound(eng.play(answer)));
+        sync(eng);
+        if (eng.over) ended(eng);
+        else setPhase("playing");
+      } catch {
+        if (engineRef.current === eng) setPhase("error");
+      }
+    },
+    [sync, ended],
+  );
+
+  /** The player's move is already on the engine: show it, then the computer answers. */
+  const moved = useCallback(
+    (eng: FriendlyEngine, move: FriendlyMove) => {
+      playSound(moveSound(move));
+      sync(eng);
+      setSelected(null);
+      setDots([]);
+      if (eng.over) ended(eng);
+      else void reply(eng);
+    },
+    [sync, ended, reply],
+  );
 
   useEffect(() => {
     let alive = true;
-    let created: FriendlyEngine | null = null;
-    import("@/lib/friendly/engine")
-      .then((mod) => mod.FriendlyEngine.create(variant))
+    FriendlyEngine.create(variant, searcher())
       .then((eng) => {
-        if (!alive) {
-          eng.dispose();
-          return;
-        }
-        created = eng;
+        if (!alive) return;
         engineRef.current = eng;
         sync(eng);
         setPhase("playing");
@@ -87,30 +132,30 @@ const GameInstance: FC<{ variant: FriendlyVariant; onExit: () => void; onRestart
       });
     return () => {
       alive = false;
-      created?.dispose();
-      if (engineRef.current === created) engineRef.current = null;
+      engineRef.current = null;
     };
-  }, [variant, sync]);
+  }, [variant, searcher, sync]);
 
   useEffect(() => {
     window.__friendlyMove = (uci: string) => {
       const eng = engineRef.current;
-      if (!eng || !eng.isHumanTurn) return false;
-      if (!eng.tryHumanMove(uci.slice(0, 2), uci.slice(2, 4))) return false;
-      void afterMove();
+      const move = eng?.tryHumanMove(uci.slice(0, 2), uci.slice(2, 4));
+      if (!eng || !move) return false;
+      moved(eng, move);
       return true;
     };
     return () => {
       delete window.__friendlyMove;
     };
-  }, [afterMove]);
+  }, [moved]);
 
   const onSquareTap = useCallback(
     (sq: Square) => {
       const eng = engineRef.current;
       if (!eng || phase !== "playing" || !eng.isHumanTurn) return;
       if (selected && dots.includes(sq)) {
-        if (eng.tryHumanMove(selected, sq)) void afterMove();
+        const move = eng.tryHumanMove(selected, sq);
+        if (move) moved(eng, move);
         return;
       }
       if (eng.colorAt(sq) === "w") {
@@ -121,18 +166,19 @@ const GameInstance: FC<{ variant: FriendlyVariant; onExit: () => void; onRestart
         setDots([]);
       }
     },
-    [phase, selected, dots, afterMove],
+    [phase, selected, dots, moved],
   );
 
   const onDrop = useCallback(
     (from: Square, to: Square): boolean => {
       const eng = engineRef.current;
-      if (!eng || phase !== "playing" || !eng.isHumanTurn) return false;
-      if (!eng.tryHumanMove(from, to)) return false;
-      void afterMove();
+      if (!eng || phase !== "playing") return false;
+      const move = eng.tryHumanMove(from, to);
+      if (!move) return false;
+      moved(eng, move);
       return true;
     },
-    [phase, afterMove],
+    [phase, moved],
   );
 
   // Reads the engine live, so it stays correct without being rebuilt each turn.

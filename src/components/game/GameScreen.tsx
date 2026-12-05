@@ -19,6 +19,7 @@ import type { Game } from "@/lib/progress/types";
 import { RATED_AFTER, isRatedGame } from "@shared/scoring";
 import { continues, endOf, levelByRating, levelNear, replay, startPly, type BotLevel } from "@shared/games";
 import { useGameEngines } from "@/lib/engine/useGameEngines";
+import { atLeast, MIN_THINK_MS } from "@/lib/engine/pace";
 import { legalMoves, parseUci, turnOf, uciOf, type Color, type MoveInput } from "@/lib/chess/game";
 import type { Square } from "@/lib/chess/squares";
 import { moveSound, playSound } from "@/lib/sound";
@@ -45,9 +46,6 @@ interface Hint {
   why: string | null;
 }
 
-/** The computer never answers faster than this, so its move can be seen. */
-const MIN_THINK_MS = 350;
-
 /** How often the screen asks for the game, to follow moves made on another device or through the API. */
 const FOLLOW_MS = 2000;
 
@@ -63,12 +61,6 @@ const FAILURE: Record<Failure, string> = {
   finish: "O resultado não foi salvo.",
   calloff: "A partida não foi cancelada.",
 };
-
-/** Resolves with `work`, but never sooner than `ms`. */
-async function atLeast<T>(ms: number, work: Promise<T>): Promise<T> {
-  const [value] = await Promise.all([work, new Promise((r) => window.setTimeout(r, ms))]);
-  return value;
-}
 
 function sideToPlay(side: Side): Color {
   return side === "random" ? (Math.random() < 0.5 ? "w" : "b") : side;

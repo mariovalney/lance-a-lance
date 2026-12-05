@@ -1,4 +1,5 @@
-// The friendly games: the picker, a real move answered by the engine, and the
+// The friendly games: the picker, a real move answered by the engine the way a
+// game's is (in its own time, with sound, the screen still drawing), and the
 // back navigation from a game. Runs against a running server.
 //
 //   URL=http://127.0.0.1:3111 pnpm e2e:friendly
@@ -8,6 +9,15 @@ const { chromium } = require("playwright");
   const b = await chromium.launch();
   const { base, ctx } = await signedIn(b);
   const p = await ctx.newPage();
+  // Every move's sound starts with a knock, a noise burst played from a buffer.
+  await p.addInitScript(() => {
+    window.__knocks = 0;
+    const create = AudioContext.prototype.createBufferSource;
+    AudioContext.prototype.createBufferSource = function (...args) {
+      window.__knocks++;
+      return create.apply(this, args);
+    };
+  });
   const errors = [];
   p.on("pageerror", (e) => errors.push(e.message));
   const problems = [];
@@ -39,9 +49,35 @@ const { chromium } = require("playwright");
   check(await until((s) => s.phase === "playing"), "the board loads and the game starts");
   check((await state()).turn === "white" && (await state()).ply === 0, "you move first");
 
-  const moved = await p.evaluate(() => window.__friendlyMove && window.__friendlyMove("e2e4"));
-  check(moved === true, "a legal move is accepted through the board");
+  const reply = await p.evaluate(async () => {
+    const el = document.querySelector("[data-friendly]");
+    const knocks = window.__knocks;
+    let frame = 0;
+    let last = performance.now();
+    let drawing = true;
+    const beat = (t) => {
+      frame = Math.max(frame, t - last);
+      last = t;
+      if (drawing) requestAnimationFrame(beat);
+    };
+    requestAnimationFrame(beat);
+    const started = performance.now();
+    const moved = Boolean(window.__friendlyMove && window.__friendlyMove("e2e4"));
+    if (moved) {
+      await new Promise((done) => {
+        const watch = new MutationObserver(() => JSON.parse(el.getAttribute("data-friendly")).ply >= 2 && done());
+        watch.observe(el, { attributes: true });
+        setTimeout(done, 10000);
+      });
+    }
+    drawing = false;
+    return { moved, ms: Math.round(performance.now() - started), frame: Math.round(frame), knocks: window.__knocks - knocks };
+  });
+  check(reply.moved, "a legal move is accepted through the board");
   check(await until((s) => s.ply >= 2 && s.turn === "white"), "the engine replies and the turn comes back to you");
+  check(reply.ms >= 350, `the reply is not instant (${reply.ms} ms)`);
+  check(reply.frame < 250, `the screen keeps drawing while the computer thinks (longest frame ${reply.frame} ms)`);
+  check(reply.knocks === 2, `both moves make a sound (${reply.knocks})`);
   await p.screenshot({ path: `${OUT}/friendly-koth.png` });
 
   /* ---------- an illegal move is refused ---------- */

@@ -25,9 +25,11 @@ export default defineConfig({
   resolve: {
     alias: { "@": path.resolve(import.meta.dirname, "./src"), "@shared": path.resolve(import.meta.dirname, "./shared") },
   },
-  // ffish-es6 is an Emscripten blob loaded on demand inside the friendly games;
+  // ffish-es6 is an Emscripten blob loaded on demand inside the friendly worker;
   // the dep optimizer must not try to prebundle it.
   optimizeDeps: { exclude: ["ffish-es6"] },
+  // The friendly worker is started as a module worker, so it is built as one.
+  worker: { format: "es" },
   // In development the API is the server in watch mode (`pnpm dev:server`); the
   // app has no store of its own to fall back on.
   server: { proxy: { "/api": process.env.API_URL ?? "http://127.0.0.1:3000" } },
