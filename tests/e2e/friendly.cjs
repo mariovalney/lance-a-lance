@@ -1,7 +1,8 @@
 // The friendly games: the picker and its level, kept on the device; a real move
 // answered by the engine the way a game's is (in its own time, with sound, the
-// screen still drawing); the back navigation from a game; and a wasm that does
-// not load. Runs against a running server.
+// screen still drawing) on a screen laid out like a game's; giving up; the back
+// navigation from a game; and a wasm that does not load. Runs against a running
+// server.
 //
 //   URL=http://127.0.0.1:3111 pnpm e2e:friendly
 const { chromium } = require("playwright");
@@ -58,6 +59,10 @@ const { chromium } = require("playwright");
   check(await until((s) => s.phase === "playing"), "the board loads and the game starts");
   check((await state()).turn === "white" && (await state()).ply === 0, "you move first");
   check((await state()).level === "facil", `at the level picked (${(await state()).level})`);
+  check((await p.getByText("Nível fácil", { exact: true }).count()) === 1, "which the header names");
+  check((await p.locator("[data-material]").getAttribute("data-material")) === "0", "the header shows the material balance");
+  check((await p.locator("[data-game-rating]").count()) === 0, "and no rating, since nothing is rated");
+  check((await p.getByText("Leve seu rei a uma das quatro casas centrais para vencer.").count()) === 1, "the bar tells the goal");
 
   const reply = await p.evaluate(async () => {
     const el = document.querySelector("[data-friendly]");
@@ -88,11 +93,25 @@ const { chromium } = require("playwright");
   check(reply.ms >= 350, `the reply is not instant (${reply.ms} ms)`);
   check(reply.frame < 250, `the screen keeps drawing while the computer thinks (longest frame ${reply.frame} ms)`);
   check(reply.knocks === 2, `both moves make a sound (${reply.knocks})`);
+  const listed = await p.locator("[aria-label='Lances da partida'] button").evaluateAll((els) => els.map((el) => el.textContent));
+  check(listed.length === 2 && listed[0] === "e4", `the move list shows both moves (${listed.join(" ")})`);
   await p.screenshot({ path: `${OUT}/friendly-koth.png` });
 
-  /* ---------- an illegal move is refused ---------- */
+  /* ---------- an illegal move is refused, and the bar says so as in a game ---------- */
   const bad = await p.evaluate(() => window.__friendlyMove && window.__friendlyMove("e4e8"));
   check(bad === false, "an illegal move is refused");
+  await p.locator('[data-square="d2"]').first().tap();
+  await p.locator('[data-square="d6"]').first().tap();
+  check((await p.getByText("Esse lance não é permitido.", { exact: false }).count()) === 1, "a tap on a square the piece cannot reach is explained");
+  check((await state()).ply === 2, "and plays nothing");
+
+  /* ---------- giving up ends the game, and a new one starts from the bar ---------- */
+  await p.getByRole("button", { name: "Abandonar" }).click();
+  check(await until((s) => s.over && s.result === "computer"), "giving up ends the game as the computer's win");
+  check((await p.locator('[data-friendly-result="computer"]').getByText("Você abandonou.").count()) === 1, "and the bar says why");
+  await p.screenshot({ path: `${OUT}/friendly-over.png` });
+  await p.getByRole("button", { name: "Jogar de novo" }).click();
+  check(await until((s) => s.phase === "playing" && s.ply === 0), "a new game starts from the result");
 
   /* ---------- back goes game -> picker -> home ---------- */
   await p.goBack({ waitUntil: "commit" }).catch(() => undefined);
@@ -120,9 +139,10 @@ const { chromium } = require("playwright");
   q.on("pageerror", (e) => errors.push(e.message));
   await q.goto(base + "/amistoso/kingofthehill", { waitUntil: "networkidle" });
   check(await until((s) => s.phase === "error", q), "a wasm that does not load ends in the error, not loading forever");
+  check((await q.locator('[data-square="e1"] [data-piece]').count()) === 1, "the board shows the start while the computer is missing");
   await cut.unroute(/\.wasm$/);
-  await q.locator("[aria-label='Novo jogo']").click();
-  check(await until((s) => s.phase === "playing", q), "and a new game tries again");
+  await q.getByRole("button", { name: "Tentar de novo" }).click();
+  check(await until((s) => s.phase === "playing", q), "and trying again starts a game");
 
   console.log(`problems: ${problems.length ? problems.join(" ; ") : "none"}`);
   console.log("errors", errors.length ? errors : "none");

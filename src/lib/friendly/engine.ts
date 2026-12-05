@@ -8,7 +8,7 @@
 import { isWhitePiece, parsePlacement, type PieceChar } from "@/lib/chess/fen";
 import type { Square } from "@/lib/chess/squares";
 import type { FriendlyLevel } from "./levels";
-import { countChecks, describeOutcome, type FriendlyColor, type FriendlyOutcome } from "./outcome";
+import { describeOutcome, resignation, type FriendlyColor, type FriendlyOutcome } from "./outcome";
 import type { Answer, Ask, FriendlyMove, Position } from "./protocol";
 import type { FriendlyVariant } from "./variants";
 
@@ -38,6 +38,11 @@ function random960Fen(): string {
 
   const back = slots.join("");
   return `${back}/pppppppp/8/8/8/8/PPPPPPPP/${back.toUpperCase()} w KQkq - 0 1`;
+}
+
+/** Where a game starts: the variant's usual position, or a new Chess960 rank each game. */
+export function startingFen(variant: FriendlyVariant): string {
+  return variant.start ?? random960Fen();
 }
 
 /* --------------------------------- worker --------------------------------- */
@@ -101,12 +106,15 @@ export class FriendlyEngine {
   readonly variant: FriendlyVariant;
   readonly level: FriendlyLevel;
   lastMove: [string, string] | null = null;
+  /** The moves played, in SAN, for the move list. */
+  readonly sans: string[] = [];
 
   private readonly searcher: FriendlySearcher;
   private readonly start: string;
   private readonly moves: string[] = [];
   private position: Position;
   private pieces: Map<Square, PieceChar>;
+  private resigned = false;
 
   private constructor(variant: FriendlyVariant, level: FriendlyLevel, searcher: FriendlySearcher, start: string, position: Position) {
     this.variant = variant;
@@ -117,9 +125,10 @@ export class FriendlyEngine {
     this.pieces = parsePlacement(position.fen);
   }
 
-  static async create(variant: FriendlyVariant, level: FriendlyLevel, searcher: FriendlySearcher): Promise<FriendlyEngine> {
-    const first = await searcher.ask({ variant, start: variant.chess960 ? random960Fen() : null, moves: [] });
-    return new FriendlyEngine(variant, level, searcher, first.start, first.position);
+  /** `start` comes from `startingFen`, so the board can show it before the worker answers. */
+  static async create(variant: FriendlyVariant, level: FriendlyLevel, searcher: FriendlySearcher, start: string): Promise<FriendlyEngine> {
+    const first = await searcher.ask({ variant, start, moves: [] });
+    return new FriendlyEngine(variant, level, searcher, start, first.position);
   }
 
   get fen(): string {
@@ -135,7 +144,7 @@ export class FriendlyEngine {
   }
 
   get over(): boolean {
-    return this.position.over;
+    return this.resigned || this.position.over;
   }
 
   get isHumanTurn(): boolean {
@@ -153,11 +162,6 @@ export class FriendlyEngine {
     const set = new Set<string>();
     for (const { move } of this.position.moves) if (move.from === from) set.add(move.to);
     return [...set];
-  }
-
-  /** Three-check only: how many checks each side has delivered so far. */
-  get checksGiven(): { white: number; black: number } | null {
-    return this.variant.id === "3check" ? countChecks(this.position.fen) : null;
   }
 
   /** Plays the player's move, or answers null when it is not legal. */
@@ -185,14 +189,21 @@ export class FriendlyEngine {
     return reply.move;
   }
 
+  /** The player gives up, which ends the game. */
+  resign(): void {
+    this.resigned = true;
+  }
+
   private advance(move: FriendlyMove, position: Position): void {
     this.moves.push(move.uci);
+    this.sans.push(move.san);
     this.position = position;
     this.pieces = parsePlacement(position.fen);
     this.lastMove = [move.from, move.to];
   }
 
   outcome(): FriendlyOutcome | null {
+    if (this.resigned) return resignation(this.humanColor);
     if (!this.over) return null;
     return describeOutcome(this.variant, this.position.fen, this.position.result, this.position.insufficient, this.humanColor);
   }

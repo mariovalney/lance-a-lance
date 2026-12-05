@@ -42,6 +42,8 @@ export const MaterialBalance: FC<{ value: number }> = ({ value }) => (
 export const GameHeader: FC<{
   onBack: () => void;
   backLabel: string;
+  /** "Partida" unless given. */
+  title?: string;
   subtitle: ReactNode;
   /** The rating change of the game just finished, if any. */
   delta?: number | null;
@@ -51,7 +53,9 @@ export const GameHeader: FC<{
   history?: boolean;
   /** The player's material balance on the board shown, when a board is shown. */
   material?: number | null;
-}> = ({ onBack, backLabel, subtitle, delta = null, version = 0, history = false, material = null }) => {
+  /** Off where nothing is rated, as in a friendly game. */
+  rating?: boolean;
+}> = ({ onBack, backLabel, title = "Partida", subtitle, delta = null, version = 0, history = false, material = null, rating = true }) => {
   const { state } = useProgress();
   const stats = state.games;
   const provisional = stats.played < PROVISIONAL_GAMES;
@@ -62,7 +66,7 @@ export const GameHeader: FC<{
         <ArrowLeft className="!h-5 !w-5" />
       </Button>
       <div className="flex min-w-0 flex-1 flex-col">
-        <span className="font-display text-lg font-bold leading-tight">Partida</span>
+        <span className="font-display text-lg font-bold leading-tight">{title}</span>
         <span className="text-xs text-muted-foreground">{subtitle}</span>
       </div>
       {history && (
@@ -71,24 +75,25 @@ export const GameHeader: FC<{
         </Button>
       )}
       {material !== null && <MaterialBalance value={material} />}
-      <div className="flex shrink-0 items-center gap-1.5 rounded-full bg-card px-3 py-1.5 shadow-[0_0_0_1px_hsl(var(--border))]" data-game-rating={stats.rating}>
-        <span className="font-mono text-base font-bold tabular">
-          {stats.rating}
-          {provisional && <span className="text-muted-foreground">?</span>}
-        </span>
-        {delta !== null && (
-          <span
-            key={version}
-            className={cn(
-              "animate-in fade-in zoom-in-90 rounded-full px-1.5 font-mono text-xs font-bold tabular duration-300",
-              delta >= 0 ? "bg-success-soft text-success" : "bg-danger-soft text-danger",
-            )}
-          >
-            {delta >= 0 ? `+${delta}` : delta}
+      {rating && (
+        <div className="flex shrink-0 items-center gap-1.5 rounded-full bg-card px-3 py-1.5 shadow-[0_0_0_1px_hsl(var(--border))]" data-game-rating={stats.rating}>
+          <span className="font-mono text-base font-bold tabular">
+            {stats.rating}
+            {provisional && <span className="text-muted-foreground">?</span>}
           </span>
-        )}
-      </div>
-
+          {delta !== null && (
+            <span
+              key={version}
+              className={cn(
+                "animate-in fade-in zoom-in-90 rounded-full px-1.5 font-mono text-xs font-bold tabular duration-300",
+                delta >= 0 ? "bg-success-soft text-success" : "bg-danger-soft text-danger",
+              )}
+            >
+              {delta >= 0 ? `+${delta}` : delta}
+            </span>
+          )}
+        </div>
+      )}
     </header>
   );
 };

@@ -37,12 +37,9 @@ export interface Think {
 export interface Ask {
   id: number;
   variant: FriendlyVariant;
-  /** The starting FEN; null is the variant's usual one. */
-  start: string | null;
+  start: string;
   moves: string[];
   think?: Think;
 }
 
-export type Answer =
-  | { id: number; start: string; played: FriendlyMove | null; position: Position }
-  | { id: number; error: string };
+export type Answer = { id: number; played: FriendlyMove | null; position: Position } | { id: number; error: string };

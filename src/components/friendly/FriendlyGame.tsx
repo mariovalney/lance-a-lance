@@ -1,17 +1,22 @@
 import { useCallback, useEffect, useRef, useState, type FC } from "react";
-import { ArrowLeft, Loader2, RotateCcw } from "lucide-react";
+import { Flag, Loader2 } from "lucide-react";
 import { Board } from "@/components/board/Board";
-import { Button } from "@/components/ui/button";
+import { GameHeader, MoveList } from "@/components/game/parts";
+import { TITLE } from "@/components/game/text";
+import { FeedbackBar } from "@/components/lesson/FeedbackBar";
+import { DEFAULT_ILLEGAL } from "@/components/lesson/steps/moveText";
 import type { BoardSpec } from "@/content/types";
 import type { Square } from "@/lib/chess/squares";
 import { atLeast, MIN_THINK_MS } from "@/lib/engine/pace";
-import { FriendlyEngine, FriendlySearcher } from "@/lib/friendly/engine";
+import { FriendlyEngine, FriendlySearcher, startingFen } from "@/lib/friendly/engine";
 import { friendlyLevel } from "@/lib/friendly/levels";
-import type { FriendlyOutcome } from "@/lib/friendly/outcome";
+import { countChecks, type FriendlyOutcome } from "@/lib/friendly/outcome";
 import type { FriendlyMove } from "@/lib/friendly/protocol";
 import type { FriendlyVariant } from "@/lib/friendly/variants";
+import type { GameOutcome } from "@/lib/progress/types";
 import { getSettings } from "@/lib/settings";
 import { moveSound, playSound } from "@/lib/sound";
+import { materialFor } from "@shared/material";
 
 declare global {
   interface Window {
@@ -24,6 +29,9 @@ type Phase = "loading" | "playing" | "thinking" | "over" | "error";
 
 /** The result's sound waits for the last move's own, as in a game, where the result comes back from the server. */
 const END_SOUND_DELAY_MS = 250;
+
+/** The result as `data-friendly` names it. */
+const RESULT: Record<GameOutcome, string> = { win: "you", draw: "draw", loss: "computer" };
 
 /** The worker, made by the first game and closed with the screen, so "Jogar de novo" starts at once. */
 function useSearcher(): () => FriendlySearcher {
@@ -67,24 +75,28 @@ const GameInstance: FC<{
 }> = ({ variant, searcher, onExit, onRestart }) => {
   // Read once: a level picked on the modes screen counts from the next game.
   const [level] = useState(() => friendlyLevel(getSettings().friendlyLevel));
+  // Known before the worker answers, so the board is there while it loads.
+  const [start] = useState(() => startingFen(variant));
   const engineRef = useRef<FriendlyEngine | null>(null);
   const endSound = useRef<number | undefined>(undefined);
   const [phase, setPhase] = useState<Phase>("loading");
-  const [fen, setFen] = useState<string | null>(null);
-  const [turn, setTurn] = useState<"white" | "black">("white");
-  const [ply, setPly] = useState(0);
+  const [fen, setFen] = useState(start);
+  const [sans, setSans] = useState<string[]>([]);
   const [lastMove, setLastMove] = useState<[Square, Square] | null>(null);
   const [selected, setSelected] = useState<Square | null>(null);
   const [dots, setDots] = useState<Square[]>([]);
-  const [checks, setChecks] = useState<{ white: number; black: number } | null>(null);
+  const [illegal, setIllegal] = useState(false);
   const [outcome, setOutcome] = useState<FriendlyOutcome | null>(null);
 
   const sync = useCallback((eng: FriendlyEngine) => {
     setFen(eng.fen);
-    setTurn(eng.turn);
-    setPly(eng.ply);
+    setSans([...eng.sans]);
     setLastMove(eng.lastMove as [Square, Square] | null);
-    setChecks(eng.checksGiven);
+  }, []);
+
+  const select = useCallback((sq: Square | null) => {
+    setSelected(sq);
+    setDots(sq && engineRef.current ? (engineRef.current.targetsFrom(sq) as Square[]) : []);
   }, []);
 
   useEffect(() => () => window.clearTimeout(endSound.current), []);
@@ -103,13 +115,14 @@ const GameInstance: FC<{
       setPhase("thinking");
       try {
         const answer = await atLeast(MIN_THINK_MS, eng.reply());
-        if (engineRef.current !== eng) return;
+        // A new game took its place, or the player gave up while it thought.
+        if (engineRef.current !== eng || eng.over) return;
         playSound(moveSound(eng.play(answer)));
         sync(eng);
         if (eng.over) ended(eng);
         else setPhase("playing");
       } catch {
-        if (engineRef.current === eng) setPhase("error");
+        if (engineRef.current === eng && !eng.over) setPhase("error");
       }
     },
     [sync, ended],
@@ -122,15 +135,26 @@ const GameInstance: FC<{
       sync(eng);
       setSelected(null);
       setDots([]);
+      setIllegal(false);
       if (eng.over) ended(eng);
       else void reply(eng);
     },
     [sync, ended, reply],
   );
 
+  const resign = useCallback(() => {
+    const eng = engineRef.current;
+    if (!eng || eng.over) return;
+    eng.resign();
+    setSelected(null);
+    setDots([]);
+    setIllegal(false);
+    ended(eng);
+  }, [ended]);
+
   useEffect(() => {
     let alive = true;
-    FriendlyEngine.create(variant, level, searcher())
+    FriendlyEngine.create(variant, level, searcher(), start)
       .then((eng) => {
         if (!alive) return;
         engineRef.current = eng;
@@ -144,7 +168,7 @@ const GameInstance: FC<{
       alive = false;
       engineRef.current = null;
     };
-  }, [variant, level, searcher, sync]);
+  }, [variant, level, start, searcher, sync]);
 
   useEffect(() => {
     window.__friendlyMove = (uci: string) => {
@@ -159,6 +183,9 @@ const GameInstance: FC<{
     };
   }, [moved]);
 
+  // As on the game's board: a tap on a legal square plays, on another of your
+  // pieces picks it instead, anywhere else is refused. Legal squares first, since
+  // a Chess960 castle is the king taking its own rook.
   const onSquareTap = useCallback(
     (sq: Square) => {
       const eng = engineRef.current;
@@ -166,29 +193,36 @@ const GameInstance: FC<{
       if (selected && dots.includes(sq)) {
         const move = eng.tryHumanMove(selected, sq);
         if (move) moved(eng, move);
-        return;
-      }
-      if (eng.colorAt(sq) === "w") {
-        setSelected(sq);
-        setDots(eng.targetsFrom(sq) as Square[]);
-      } else {
-        setSelected(null);
-        setDots([]);
+      } else if (sq === selected) {
+        select(null);
+      } else if (eng.colorAt(sq) === "w") {
+        select(sq);
+      } else if (selected) {
+        select(null);
+        setIllegal(true);
       }
     },
-    [phase, selected, dots, moved],
+    [phase, selected, dots, moved, select],
   );
 
   const onDrop = useCallback(
     (from: Square, to: Square): boolean => {
       const eng = engineRef.current;
       if (!eng || phase !== "playing") return false;
+      if (from === to) {
+        select(from);
+        return false;
+      }
       const move = eng.tryHumanMove(from, to);
-      if (!move) return false;
+      if (!move) {
+        select(null);
+        setIllegal(true);
+        return false;
+      }
       moved(eng, move);
       return true;
     },
-    [phase, moved],
+    [phase, moved, select],
   );
 
   // Reads the engine live, so it stays correct without being rebuilt each turn.
@@ -197,25 +231,55 @@ const GameInstance: FC<{
     return Boolean(eng?.isHumanTurn && eng.colorAt(sq) === "w");
   }, []);
 
-  const status =
-    phase === "loading"
-      ? "Preparando o tabuleiro"
-      : phase === "error"
-        ? "Não foi possível carregar"
-        : phase === "thinking"
-          ? "Pensando..."
-          : phase === "over"
-            ? outcome?.humanWon
-              ? "Você venceu"
-              : outcome?.winner === "draw"
-                ? "Empate"
-                : "Você perdeu"
-            : turn === "white"
-              ? "Sua vez"
-              : "Vez do computador";
+  const verdict: GameOutcome | null = outcome ? (outcome.winner === "draw" ? "draw" : outcome.humanWon ? "win" : "loss") : null;
+  const checks = variant.id === "3check" ? countChecks(fen) : null;
+  const spec: BoardSpec = { fen, orientation: "white", lastMove: lastMove ?? undefined };
 
-  const result = outcome ? (outcome.winner === "draw" ? "draw" : outcome.humanWon ? "you" : "computer") : null;
-  const spec: BoardSpec = { fen: fen ?? undefined, orientation: "white", lastMove: lastMove ?? undefined };
+  let footer;
+  if (phase === "loading") {
+    footer = (
+      <FeedbackBar
+        tone="neutral"
+        extra={
+          <span className="inline-flex items-center gap-2 text-sm text-muted-foreground">
+            <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> Carregando o computador
+          </span>
+        }
+      />
+    );
+  } else if (phase === "error") {
+    footer = <FeedbackBar tone="wrong" title="O computador não carregou." message="Confira a conexão." actionLabel="Tentar de novo" onAction={onRestart} />;
+  } else if (phase === "over" && outcome && verdict) {
+    footer = (
+      <div data-friendly-result={RESULT[verdict]}>
+        <FeedbackBar
+          tone={verdict === "win" ? "correct" : verdict === "draw" ? "partial" : "wrong"}
+          title={TITLE[verdict]}
+          message={outcome.reason}
+          actionLabel="Jogar de novo"
+          onAction={onRestart}
+          autoAdvance={false}
+        />
+      </div>
+    );
+  } else {
+    footer = (
+      <FeedbackBar
+        tone={illegal ? "wrong" : "neutral"}
+        message={illegal ? DEFAULT_ILLEGAL : phase === "thinking" ? "O computador está pensando." : variant.goal}
+        onDismiss={() => setIllegal(false)}
+        extra={
+          <button
+            type="button"
+            onClick={resign}
+            className="inline-flex items-center gap-1.5 self-start text-sm font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+          >
+            <Flag className="h-4 w-4" aria-hidden /> Abandonar
+          </button>
+        }
+      />
+    );
+  }
 
   return (
     <div
@@ -224,84 +288,47 @@ const GameInstance: FC<{
         variant: variant.id,
         level: level.id,
         phase,
-        turn,
-        ply,
+        turn: fen.split(" ")[1] === "b" ? "black" : "white",
+        ply: sans.length,
         over: phase === "over",
-        result,
+        result: verdict && RESULT[verdict],
         checks,
       })}
     >
-      <header className="mx-auto flex w-full max-w-[30rem] items-center gap-1.5 px-2 pt-2">
-        <Button variant="ghost" size="icon" className="h-10 w-10 shrink-0 rounded-full" onClick={onExit} aria-label="Voltar aos modos">
-          <ArrowLeft className="!h-5 !w-5" />
-        </Button>
-        <div className="flex min-w-0 flex-1 flex-col">
-          <span className="font-display text-lg font-bold leading-tight">{variant.name}</span>
-          <span className="text-xs text-muted-foreground">{status}</span>
-        </div>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="h-10 w-10 shrink-0 rounded-full"
-          onClick={onRestart}
-          disabled={phase === "loading"}
-          aria-label="Novo jogo"
-        >
-          <RotateCcw className="!h-5 !w-5" />
-        </Button>
-      </header>
+      <GameHeader
+        onBack={onExit}
+        backLabel="Voltar aos modos"
+        title={variant.name}
+        subtitle={`Nível ${level.name.toLowerCase()}`}
+        material={materialFor(fen, "w")}
+        rating={false}
+      />
 
-      <div className="mx-auto flex w-full max-w-[30rem] flex-1 flex-col gap-3 px-4 pb-8 pt-2">
-        <p className="text-sm text-muted-foreground">{variant.goal}</p>
-
-        {checks && (
-          <div className="flex items-center justify-center gap-6 text-sm" data-friendly-checks>
-            <span>
-              Você <strong className="tabular">{checks.white}</strong>/3
-            </span>
-            <span className="text-muted-foreground">xeques</span>
-            <span>
-              Computador <strong className="tabular">{checks.black}</strong>/3
-            </span>
-          </div>
-        )}
-
-        {phase === "loading" && (
-          <div className="grid flex-1 place-items-center text-muted-foreground">
-            <Loader2 className="h-7 w-7 animate-spin" aria-label="Carregando" />
-          </div>
-        )}
-
-        {phase === "error" && (
-          <div className="grid flex-1 place-items-center px-6 text-center text-sm text-muted-foreground">
-            Não foi possível carregar o motor do amistoso. Verifique a conexão e tente de novo.
-          </div>
-        )}
-
-        {fen && phase !== "loading" && phase !== "error" && (
+      <main className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+        <div className="mx-auto flex min-h-0 w-full max-w-[30rem] flex-1 flex-col gap-4 px-4 pb-4 pt-3">
           <Board
             spec={spec}
             ariaLabel={`Amistoso: ${variant.name}`}
-            interaction={{ selected, dots, lastMove, canDrag, onDrop }}
+            interaction={{ selected, dots, lastMove, canDrag, onDragStart: select, onDrop }}
             onSquareTap={onSquareTap}
+            balanceCoords
           />
-        )}
-
-        {phase === "over" && outcome && (
-          <div className="rounded-2xl border bg-card p-5 text-center" data-friendly-result={result}>
-            <p className="font-display text-xl font-bold">
-              {outcome.humanWon ? "Você venceu" : outcome.winner === "draw" ? "Empate" : "Você perdeu"}
-            </p>
-            <p className="mt-1 text-sm text-muted-foreground">{outcome.reason}</p>
-            <div className="mt-4 flex flex-col gap-2">
-              <Button onClick={onRestart}>Jogar de novo</Button>
-              <Button variant="outline" onClick={onExit}>
-                Voltar aos modos
-              </Button>
+          {checks && (
+            <div className="flex items-center justify-center gap-6 text-sm" data-friendly-checks>
+              <span>
+                Você <strong className="tabular">{checks.white}</strong>/3
+              </span>
+              <span className="text-muted-foreground">xeques</span>
+              <span>
+                Computador <strong className="tabular">{checks.black}</strong>/3
+              </span>
             </div>
-          </div>
-        )}
-      </div>
+          )}
+          <MoveList sans={sans} current={sans.length} />
+        </div>
+      </main>
+
+      {footer}
     </div>
   );
 };

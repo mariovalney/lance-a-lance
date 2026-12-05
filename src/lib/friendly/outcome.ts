@@ -60,7 +60,12 @@ function winReason(variant: FriendlyVariant, fen: string, winner: FriendlyColor)
 function drawReason(variant: FriendlyVariant, fen: string, insufficientMaterial: boolean): string {
   const race = variant.id === "racingkings" && kingSquare(fen, "K")?.endsWith("8") && kingSquare(fen, "k")?.endsWith("8");
   if (race) return "Os dois reis chegaram juntos.";
-  return insufficientMaterial ? "Material insuficiente." : "Rei afogado.";
+  return insufficientMaterial ? "Material insuficiente." : "Afogamento.";
+}
+
+/** The player gave up, so the computer wins. */
+export function resignation(humanColor: FriendlyColor): FriendlyOutcome {
+  return { winner: humanColor === "white" ? "black" : "white", humanWon: false, reason: "Você abandonou." };
 }
 
 /** `result` is ffish's: "1-0", "0-1", "1/2-1/2", or "*" while the game goes on. */

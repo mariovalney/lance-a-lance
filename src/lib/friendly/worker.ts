@@ -91,8 +91,7 @@ self.onmessage = async (e: MessageEvent<Ask>) => {
   let answer: Answer;
   try {
     const ff = await load();
-    const start = ask.start ?? ff.startingFen(ask.variant.engineVariant);
-    const board = new ff.Board(ask.variant.engineVariant, start, Boolean(ask.variant.chess960));
+    const board = new ff.Board(ask.variant.engineVariant, ask.start, Boolean(ask.variant.chess960));
     try {
       const illegal = ask.moves.find((m) => !board.push(m));
       if (illegal) throw new Error(`illegal move ${illegal}`);
@@ -104,7 +103,7 @@ self.onmessage = async (e: MessageEvent<Ask>) => {
           board.push(uci);
         }
       }
-      answer = { id: ask.id, start, played, position: position(board) };
+      answer = { id: ask.id, played, position: position(board) };
     } finally {
       board.delete();
     }

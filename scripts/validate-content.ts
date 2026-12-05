@@ -576,18 +576,26 @@ if (!process.env.ONLY || process.env.ONLY === "amistoso") {
     { name: "terceiro xeque", variant: "3check", fen: "4k3/8/8/8/8/8/8/R3K3 w - - 1+3 0 1", moves: "a1a8", expected: "white: Três xeques no rei adversário." },
     { name: "rei na oitava fila", variant: "racingkings", fen: "8/6K1/1k6/8/8/8/8/8 w - - 0 1", moves: "g7g8", expected: "white: O rei cruzou a oitava fila." },
     { name: "os dois reis na oitava", variant: "racingkings", fen: "8/1k4K1/8/8/8/8/8/8 w - - 0 1", moves: "g7g8 b7b8", expected: "draw: Os dois reis chegaram juntos." },
-    { name: "afogamento na corrida", variant: "racingkings", fen: "1r6/8/8/7k/8/8/7r/K7 w - - 0 1", moves: "", expected: "draw: Rei afogado." },
+    { name: "afogamento na corrida", variant: "racingkings", fen: "1r6/8/8/7k/8/8/7r/K7 w - - 0 1", moves: "", expected: "draw: Afogamento." },
     { name: "mate no 960", variant: "chess960", fen: "6k1/5ppp/8/8/8/8/8/R3K3 w - - 0 1", moves: "a1a8", expected: "white: Xeque-mate." },
-    { name: "afogamento", variant: "chess960", fen: "7k/5Q2/6K1/8/8/8/8/8 b - - 0 1", moves: "", expected: "draw: Rei afogado." },
+    { name: "afogamento", variant: "chess960", fen: "7k/5Q2/6K1/8/8/8/8/8 b - - 0 1", moves: "", expected: "draw: Afogamento." },
     { name: "material insuficiente", variant: "chess960", fen: "8/8/8/4k3/8/8/4K3/8 w - - 0 1", moves: "", expected: "draw: Material insuficiente." },
   ];
+  // The board shows a variant's start before ffish loads, so it must be ffish's own.
+  const { FRIENDLY_VARIANTS } = await import("@/lib/friendly/variants");
+  for (const v of FRIENDLY_VARIANTS) {
+    if (v.chess960) continue;
+    const board = new ff.Board(v.engineVariant);
+    if (board.fen() !== v.start) errors.push(`amistoso: o início de ${v.id} é "${v.start}", o do ffish é "${board.fen()}"`);
+    board.delete();
+  }
   for (const c of cases) {
     const variant = findVariant(c.variant);
     if (!variant) {
       errors.push(`amistoso (${c.name}): a variante ${c.variant} não existe`);
       continue;
     }
-    const board = new ff.Board(variant.engineVariant, c.fen ?? ff.startingFen(variant.engineVariant), Boolean(variant.chess960));
+    const board = new ff.Board(variant.engineVariant, c.fen ?? variant.start, Boolean(variant.chess960));
     const illegal = c.moves.split(" ").filter(Boolean).find((m) => !board.push(m));
     const outcome = board.isGameOver() ? describeOutcome(variant, board.fen(), board.result(), board.isInsufficientMaterial(), "white") : null;
     board.delete();
@@ -630,11 +638,12 @@ if (!process.env.ONLY || process.env.ONLY === "amistoso") {
       if (move !== "a8a4") errors.push(`amistoso (defesa, ${level.name}): o computador jogou ${move ?? "nada"}, não a8a4, e o rei branco sobe ao centro`);
     }
   }
-  const busy = new ff.Board("3check", ff.startingFen("3check"), false);
+  const threeCheck = findVariant("3check")!;
+  const busy = new ff.Board(threeCheck.engineVariant, threeCheck.start, false);
   busy.pushMoves("e2e4 e7e5 g1f3 b8c6 f1c4 g8f6 d2d3 f8c5");
   const before = `${busy.fen()} | ${busy.moveStack()}`;
   const legal = busy.legalMoves().split(" ");
-  const cut = searchBest(busy, findVariant("3check")!, 5, 6);
+  const cut = searchBest(busy, threeCheck, 5, 6);
   if (`${busy.fen()} | ${busy.moveStack()}` !== before) errors.push("amistoso: a busca interrompida pelo relógio mexeu no tabuleiro");
   if (!cut || !legal.includes(cut)) errors.push(`amistoso: a busca interrompida devolveu ${cut ?? "nada"}, que não é lance legal`);
   busy.delete();
