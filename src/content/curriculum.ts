@@ -25,6 +25,7 @@ import { lessonCaroKann, lessonEscandinava, lessonFrancesa, lessonNajdorfDragao,
 import { lessonEslava, lessonGrunfeld, lessonHolandesa, lessonIndiaRei, lessonInglesa, lessonNimzo } from "@/content/lessons/m9-fechadas";
 import { lessonCasasFortes, lessonColunas, lessonEstrutura, lessonPecaBoaRuim, lessonPlano } from "@/content/lessons/m10-meio-jogo";
 import { lessonLucena, lessonOposicao, lessonPhilidor, lessonQuadrado, lessonReiPeao } from "@/content/lessons/m11-finais";
+import { lessonAvaliar, lessonFases, lessonIdeia, lessonOnline, lessonPartida } from "@/content/lessons/m12-partida";
 
 /** How many times a lesson is drawn before giving up on a run with no repeated exercise. */
 const DRAWS = 40;
@@ -218,6 +219,19 @@ export const CURRICULUM: ModuleDef[] = [
       ready(lessonReiPeao),
       ready(lessonLucena),
       ready(lessonPhilidor),
+    ],
+  },
+  {
+    id: "m12",
+    number: 12,
+    title: "Uma partida passo a passo",
+    description: "Como uma partida anda, do primeiro lance ao fim, e como os jogadores falam dela.",
+    lessons: [
+      ready(lessonFases),
+      ready(lessonIdeia),
+      ready(lessonAvaliar),
+      ready(lessonPartida),
+      ready(lessonOnline),
     ],
   },
 ];

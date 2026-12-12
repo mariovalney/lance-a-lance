@@ -1,6 +1,6 @@
 # Lance a Lance
 
-A chess course from scratch, in Brazilian Portuguese, built for the phone. Eleven modules and 74 short lessons, every one of them with exercises, plus saved progress, XP, stars and a puzzle trainer with a personal rating drawn from the open Lichess database.
+A chess course from scratch, in Brazilian Portuguese, built for the phone. Twelve modules and 79 short lessons, every one of them with exercises, plus saved progress, XP, stars and a puzzle trainer with a personal rating drawn from the open Lichess database.
 
 It is an **installable PWA**, served by the Node app in `server/`. It opens full screen and keeps your progress in Postgres, the same on every device you sign in on.
 
@@ -60,7 +60,7 @@ Every script drives a running server: `pnpm e2e:prepare && pnpm build:server`, s
 
 ## CI
 
-`.github/workflows/ci.yml` runs on every pull request and on every push to `main`, and on no other branch. Two jobs: the first typechecks, lints, validates the 74 lessons and builds the app and the server; the second runs the browser checks, including accounts and password reset against a real Postgres and a real mail sink.
+`.github/workflows/ci.yml` runs on every pull request and on every push to `main`, and on no other branch. Two jobs: the first typechecks, lints, validates the 79 lessons and builds the app and the server; the second runs the browser checks, including accounts and password reset against a real Postgres and a real mail sink.
 
 `e2e:walkthrough` stays out of it, because it takes about twelve minutes. It has its own workflow, `walkthrough.yml`, triggered by hand from Actions, with fields for the commit, the lessons to skip and the colour scheme. It is worth running for a change to the lesson engine, the board, the exercise screens or the scoring. The content itself is already covered by `pnpm validate` on every pull request.
 
