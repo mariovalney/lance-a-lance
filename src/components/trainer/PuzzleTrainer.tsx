@@ -146,7 +146,7 @@ export const PuzzleTrainer: FC<{ onExit: () => void }> = ({ onExit }) => {
       </div>
 
       <div key={`${puzzle.i}:${run}`} className="flex min-h-0 flex-1 flex-col">
-        <SequenceStep screen={screen} onDone={() => undefined} autoAdvance={false} hintArrows={false} allowGiveUp onFinish={onFinish} doneFooter={doneFooter} />
+        <SequenceStep screen={screen} onDone={() => undefined} hintArrows={false} allowGiveUp onFinish={onFinish} doneFooter={doneFooter} />
       </div>
 
       <Sheet open={filtersOpen} onOpenChange={setFiltersOpen}>

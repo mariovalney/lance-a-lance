@@ -384,7 +384,6 @@ export const GameScreen: FC = () => {
         message={game.ratingDelta === null ? `${REASON[game.reason]}${unrated}` : REASON[game.reason]}
         actionLabel="Nova partida"
         onAction={() => setPhase("setup")}
-        autoAdvance={false}
         extra={
           <button
             type="button"

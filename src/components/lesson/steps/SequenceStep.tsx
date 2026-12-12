@@ -24,8 +24,6 @@ interface SequenceStepProps {
   onDone: StepDone;
   /** Custom title for the solved state. */
   titleFor?: (perfect: boolean) => string;
-  /** Continue on its own after solving. Default true. */
-  autoAdvance?: boolean;
   /** Show an arrow after two wrong tries. Default true. */
   hintArrows?: boolean;
   /** Offer "Ver solução" (counts as a miss). */
@@ -40,7 +38,6 @@ export const SequenceStep: FC<SequenceStepProps> = ({
   screen,
   onDone,
   titleFor,
-  autoAdvance = true,
   hintArrows = true,
   allowGiveUp = false,
   onFinish,
@@ -196,7 +193,6 @@ export const SequenceStep: FC<SequenceStepProps> = ({
         title={gaveUp ? "Solução mostrada" : titleFor ? titleFor(wrong === 0) : `${wrong === 0 ? "Perfeito!" : "Conseguiu."} +${xp(points)} XP`}
         message={message?.tone === "neutral" ? `${message.text} ${screen.success}` : screen.success}
         actionLabel="Continuar"
-        autoAdvance={autoAdvance}
         onAction={() => onDone({ key: screen.key, points, max: 10, firstTry: wrong === 0 && !gaveUp, mistakeNote: wrong || gaveUp ? screen.mistakeNote : undefined })}
       />
     );

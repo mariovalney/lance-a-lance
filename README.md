@@ -38,7 +38,7 @@ The first account needs no configuration: while there are no users, signup stays
 | `pnpm gen:icons` | Regenerates the PNGs in `public/` from the SVGs in `assets/` |
 | `pnpm e2e:prepare` | Typecheck, validate and build. The tests then drive a running server |
 | `pnpm e2e:walkthrough` | Plays the lessons end to end in Chromium, at phone size |
-| `pnpm e2e:trainer` / `e2e:history` / `e2e:auto` / `e2e:home` | Focused checks of the trainer, the history, the auto-advance and the home |
+| `pnpm e2e:trainer` / `e2e:history` / `e2e:auto` / `e2e:home` | Focused checks of the trainer, the history, a lesson waiting for "Continuar" and the home |
 | `pnpm e2e:game` | A game against the computer: saving, resuming, rating, assisted mode, history and review |
 | `pnpm e2e:pwa` | Manifest, icons, service worker, local fonts and offline mode |
 | `pnpm e2e:account` | Sign in, sync, sign out, export and import, against a real server |

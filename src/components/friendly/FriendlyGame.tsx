@@ -258,7 +258,6 @@ const GameInstance: FC<{
           message={outcome.reason}
           actionLabel="Jogar de novo"
           onAction={onRestart}
-          autoAdvance={false}
         />
       </div>
     );

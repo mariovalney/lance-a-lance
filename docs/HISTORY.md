@@ -51,7 +51,7 @@ Decisions he made that still hold:
 | Board | Close to chess.com (where he plays), but in the app's **blue** tone. The chess.com green was tried and rejected |
 | Coordinates | Outside the board by default (can be moved inside in the settings) |
 | Sound | With sound effects (can be switched off) |
-| Auto-advance | Only inside a lesson, 1.5 s after each correct answer. Any touch pauses it. No auto-advance between lessons, none in the trainer |
+| Auto-advance | None. Inside a lesson it was 1.5 s after each correct answer until December 2026, when Mário asked for it to go: every answer waits for "Continuar" |
 | Lesson order | Free. Any lesson at any time. The first unplayed one shows as "Próxima sugerida" |
 | Day streak | Removed from the interface. He does not want that system |
 | Puzzles | As Lichess has them: same data, themes, openings and post-solve information |
@@ -137,7 +137,7 @@ There were also one-off brute-force checks. For example, `scripts/check-square.t
   - It gets one answer wrong on purpose per lesson, to exercise the error feedback.
   - It solves the "play until mate" screens with a mate-in-1 and mate-in-2 search.
   - It records the final percentage of each lesson.
-- **Focused checks:** the other scripts cover the trainer, the paginated history, the auto-advance and the home.
+- **Focused checks:** the other scripts cover the trainer, the paginated history, a lesson waiting for "Continuar" (`e2e:auto`) and the home.
 - **Screenshots:** for reviewing the look (`SHOTS=1`), including dark mode (`SCHEME=dark`).
 
 ### 4.5 Delivery cycle
@@ -823,3 +823,7 @@ In December 2026 four variants came in to be played for fun, never rated: King o
 - **The quickest win.** The validator caught the search picking at random among mates it had seen; wins and losses now go without the 16-centipawn variety, so a win in one is always taken.
 - **Three levels, on the modes screen.** Mário chose Fácil, Médio and Difícil, picked once for the four modes and kept on the device. Fácil searches one move deep and plays at random 20% of the time, as the game's weakest levels do; Médio searches two, so it sees the reply and stops a win in one (the validator puts a white king one step from the centre, where only a rook on the fourth rank holds, and Médio finds it every time); Difícil is the search as it was, six moves deep within 650 ms. Médio is the default.
 - **Laid out like a game.** The game's header (the variant as its title, the level under it, the material balance, no rating), the move list, and the bar at the bottom with the goal, "O computador está pensando." or the illegal move's sentence, and "Abandonar", which asks nothing since nothing is rated. The result takes the bar in the game's words, so a stalemate reads "Afogamento." here too. The board shows the variant's start while ffish loads, from a FEN the validator checks against ffish's own.
+
+## 26. No auto-advance
+
+In December 2026 Mário asked for the lessons' auto-advance to go. Since September a correct answer inside a lesson moved on by itself after 1.5 s, with a countdown on "Continuar" that any touch paused. Now every answer waits for "Continuar", so the feedback and the comment under a move stay on screen for as long as it takes to read them. The countdown and its hook are gone from `FeedbackBar`, and `e2e:auto` checks the opposite of what it used to: after each correct answer the lesson holds still for three seconds and moves on only when "Continuar" is tapped.
