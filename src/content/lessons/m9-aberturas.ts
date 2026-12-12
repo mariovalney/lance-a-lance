@@ -253,7 +253,7 @@ export const lessonGambitoDama: LessonDef = {
         "Mais pressão em `d5`.",
         "Crava o cavalo que defende `d5`.",
         "Abre o bispo de casas claras.",
-        "Desenvolvimento completo do lado do rei. Depois: `Rc1` e `Bd3`.",
+        "Desenvolvimento completo da ala do rei. Depois: `Rc1` e `Bd3`.",
       ],
       success: "Posição clássica: centro forte e peças ativas.",
       note: "Linha do Gambito Recusado",

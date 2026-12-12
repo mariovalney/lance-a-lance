@@ -104,8 +104,8 @@ export const lessonRoque: LessonDef = {
       title: "O roque",
       text: "O **roque** é um lance só, que esconde o rei e coloca a torre no jogo.",
       steps: [
-        "Roque pequeno, para o lado de `h`: o rei anda duas casas até `g1`, e a torre pula para `f1`.",
-        "Roque grande, para o lado de `a`: o rei anda duas casas até `c8`, e a torre pula para `d8`.",
+        "Roque pequeno, na **ala do rei** (as colunas de `e` a `h`): o rei anda duas casas até `g1`, e a torre pula para `f1`.",
+        "Roque grande, na **ala da dama** (as colunas de `a` a `d`): o rei anda duas casas até `c8`, e a torre pula para `d8`.",
       ],
       board: { fen: "r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1" },
       demo: [{ moves: ["e1g1"] }, { moves: ["e8c8"] }],

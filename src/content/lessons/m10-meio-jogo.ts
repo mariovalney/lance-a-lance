@@ -419,7 +419,7 @@ function isolatedPlan(): Screen {
     options: [
       { id: "bloquear", label: "Colocar uma peça em d4, na frente dele" },
       { id: "trocar", label: "Trocar os outros peões" },
-      { id: "avancar", label: "Avançar os peões do lado do rei" },
+      { id: "avancar", label: "Avançar os peões da ala do rei" },
     ],
     correct: "bloquear",
     explain: "Com uma peça em `d4`, o peão fica parado. Nenhum peão preto pode expulsar essa peça, e o peão parado vira alvo.",

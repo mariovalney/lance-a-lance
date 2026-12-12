@@ -56,7 +56,7 @@ export const lessonEspanhola: LessonDef = {
         "Prepara `d4` e dá a casa `c2` para o bispo voltar.",
         "Tira a casa `g4` do bispo preto. Agora `d4` vem sem cravada no cavalo.",
       ],
-      success: "É a Espanhola Fechada. O plano seguinte é `d4`, e o cavalo de `b1` vai para o lado do rei por `d2` e `f1`.",
+      success: "É a Espanhola Fechada. O plano seguinte é `d4`, e o cavalo de `b1` vai para a ala do rei por `d2` e `f1`.",
       note: "Linha da Espanhola",
     }),
     nextMove(
@@ -113,7 +113,7 @@ export const lessonEspanhola: LessonDef = {
         "Recupera o peão e expulsa o cavalo.",
         "Troca as damas. O rei preto perde o roque.",
       ],
-      success: "É o **muro de Berlim**: as damas saem cedo e a luta vai para o final. As brancas têm mais peões no lado do rei, e as pretas, os dois bispos.",
+      success: "É o **muro de Berlim**: as damas saem cedo e a luta vai para o final. As brancas têm mais peões na ala do rei, e as pretas, os dois bispos.",
       note: "Linha da Berlinense",
     }),
     lineScreen({
@@ -211,7 +211,7 @@ export const lessonEscocesa: LessonDef = {
       text: "As pretas escolhem o tipo de luta no quarto lance.",
       steps: [
         "**Clássica**: 4...`Bc5`. O bispo ataca o cavalo de `d4`. Depois de 5.`Be3` `Qf6` 6.`c3`, as brancas defendem com peão, bispo e dama.",
-        "**Mieses**: 4...`Nf6` 5.`Nxc6` `bxc6` 6.`e5`. O peão expulsa o cavalo, e o jogo fica agudo.",
+        "**Mieses**: 4...`Nf6` 5.`Nxc6` `bxc6` 6.`e5`. O peão expulsa o cavalo, e o jogo fica **agudo**: os dois lados têm ameaças, e um erro decide.",
         "**Gambito Escocês**: 4.`Bc4` em vez de `Nxd4`. As brancas deixam o peão para depois e miram `f7`.",
       ],
       board: boardAfter("e4 e5 Nf3 Nc6 d4 exd4"),
@@ -316,7 +316,7 @@ export const lessonGambitoRei: LessonDef = {
         "Tira o cavalo que defendia `f4`.",
         "Peão recuperado. Material igual, e o centro é das brancas.",
       ],
-      success: "As pretas devolveram o peão e o jogo ficou igual. Contra quem segura o peão com `g5`, o jogo fica bem mais arriscado para os dois lados.",
+      success: "As pretas devolveram o peão e o jogo ficou igual. Contra quem segura o peão com `g5`, o jogo fica bem mais agudo.",
       note: "Linha do Gambito do Rei",
     }),
     {

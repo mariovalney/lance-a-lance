@@ -463,8 +463,8 @@ export const lessonReiSeguro: LessonDef = {
       title: "Tire o rei do meio",
       text: "No meio, o rei fica exposto assim que as colunas se abrem. O **roque** leva o rei para o canto e a torre para o jogo, num lance só.",
       steps: [
-        "Tire o cavalo e o bispo do lado do rei.",
-        "Faça o roque. Do lado do rei é o mais rápido.",
+        "Tire o cavalo e o bispo da ala do rei.",
+        "Faça o roque. O pequeno, na ala do rei, é o mais rápido.",
         "Deixe quietos os três peões na frente do rei: eles são o escudo.",
       ],
       board: { fen: START_FEN },

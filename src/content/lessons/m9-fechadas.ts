@@ -84,7 +84,7 @@ export const lessonEslava: LessonDef = {
       title: "As variantes",
       text: "As pretas podem misturar a Eslava com o Gambito Recusado, e as brancas podem escolher caminhos mais calmos.",
       steps: [
-        "**Semi-Eslava**: 4...`e6`. As pretas têm os dois peões, `c6` e `e6`, segurando `d5`. Na **Meran**, depois de 5.`e3` `Nbd7` 6.`Bd3` `dxc4` 7.`Bxc4` `b5`, o peão expulsa o bispo e ganha espaço no lado da dama.",
+        "**Semi-Eslava**: 4...`e6`. As pretas têm os dois peões, `c6` e `e6`, segurando `d5`. Na **Meran**, depois de 5.`e3` `Nbd7` 6.`Bd3` `dxc4` 7.`Bxc4` `b5`, o peão expulsa o bispo e ganha espaço na ala da dama.",
         "**Troca**: 3.`cxd5` `cxd5`. A posição fica simétrica e calma.",
         "**Eslava Lenta**: 4.`e3` `Bf5` 5.`cxd5` `cxd5` 6.`Qb3`. Com o bispo fora de casa, o peão de `b7` ficou sem defesa, e a dama branca o ataca.",
       ],
@@ -199,7 +199,7 @@ export const lessonIndiaRei: LessonDef = {
         "Mais pressão em `d4`.",
         "As brancas fecharam o centro com `d5`. O cavalo sai do caminho do peão de `f7`.",
       ],
-      success: "Centro fechado: agora cada lado ataca no seu flanco.",
+      success: "Centro fechado: agora cada lado ataca na sua ala.",
       note: "Linha da Índia do Rei",
     }),
     {
@@ -207,8 +207,8 @@ export const lessonIndiaRei: LessonDef = {
       title: "O centro fechado",
       text: "Com o centro travado, ninguém passa pelo meio. Ataque no lado para onde os seus peões apontam.",
       steps: [
-        "Os peões pretos de `d6` e `e5` apontam para o lado do rei. É lá que as pretas atacam, com os peões de `f` e `g`.",
-        "Os peões brancos de `e4` e `d5` apontam para o lado da dama. As brancas atacam lá, com `b4` e `c5`.",
+        "Os peões pretos de `d6` e `e5` apontam para a ala do rei. É lá que as pretas atacam, com os peões de `f` e `g`.",
+        "Os peões brancos de `e4` e `d5` apontam para a ala da dama. As brancas atacam lá, com `b4` e `c5`.",
         "9.`Ne1` `Nd7`: o cavalo de `f6` sai do caminho, e o peão de `f7` fica livre para avançar.",
       ],
       board: boardAfter(KID_CLOSED, BLACK),
@@ -221,7 +221,7 @@ export const lessonIndiaRei: LessonDef = {
     ideaMove(
       "indiarei-f5",
       `${KID_CLOSED} Ne1 Nd7 Be3`,
-      "Comece o ataque no lado do rei com um peão.",
+      "Comece o ataque na ala do rei com um peão.",
       "f5",
       "O cavalo saiu de `f6` para abrir caminho a um peão.",
       "`f5` ataca `e4`, a ponta da corrente branca. Depois vêm `f4` e `g5`, rumo ao rei branco.",
@@ -230,12 +230,12 @@ export const lessonIndiaRei: LessonDef = {
     ideaMove(
       "indiarei-b4",
       KID_CLOSED,
-      "Com as brancas: comece o ataque no lado da dama, para onde os seus peões apontam.",
+      "Com as brancas: comece o ataque na ala da dama, para onde os seus peões apontam.",
       ["b4", "a3"],
       (m) =>
         m.san === "c5"
           ? "Cedo demais: as pretas trocam em `c5`, e o peão some antes de abrir a coluna. Prepare o avanço com o peão de `b`."
-          : `\`${m.san}\` não é o lance. Avance um peão do lado da dama.`,
+          : `\`${m.san}\` não é o lance. Avance um peão da ala da dama.`,
       (m) =>
         m.san === "b4"
           ? "É o **Ataque Baioneta**. Depois vem `c5`, para abrir a coluna `c` e chegar a `c7`."
@@ -471,7 +471,7 @@ export const lessonGrunfeld: LessonDef = {
       steps: [
         "**Troca**: 4.`cxd5` `Nxd5` 5.`e4`. É a linha que você jogou: as brancas aceitam o desafio.",
         "**Russa**: 4.`Nf3` `Bg7` 5.`Qb3`. A dama ataca `d5` e obriga as pretas a decidir já.",
-        "**Com 4.`Bf4`**: o bispo vigia `c7` e o lado da dama. Byrne foi por esse caminho contra Fischer.",
+        "**Com 4.`Bf4`**: o bispo vigia `c7` e a ala da dama. Byrne foi por esse caminho contra Fischer.",
       ],
       board: boardAfter("d4 Nf6 c4 g6 Nc3 d5", BLACK),
       demo: demo("d4 Nf6 c4 g6 Nc3 d5", [
@@ -504,7 +504,7 @@ export const lessonHolandesa: LessonDef = {
     {
       kind: "explain",
       title: "Por que jogar a Holandesa",
-      text: "Na Holandesa, 1...`f5` vigia `e4` com um peão, como a Siciliana vigia `d4` contra 1.`e4`. As pretas ganham espaço no lado do rei e jogam para atacar. O nome vem de Elias Stein, que vivia em Haia e a recomendou num livro de 1789.",
+      text: "Na Holandesa, 1...`f5` vigia `e4` com um peão, como a Siciliana vigia `d4` contra 1.`e4`. As pretas ganham espaço na ala do rei e jogam para atacar. O nome vem de Elias Stein, que vivia em Haia e a recomendou num livro de 1789.",
       tip: "Em Partidas famosas, Lasker x Thomas começa com uma Holandesa.",
       steps: [
         "1.`d4` `f5`: o peão vigia `e4`.",
@@ -579,7 +579,7 @@ export const lessonHolandesa: LessonDef = {
     ),
     lineScreen({
       key: "holandesa-armadilha",
-      prompt: "Com as brancas: as pretas avançaram os peões do lado do rei e deixaram o rei sem defesa. Dê mate em dois lances.",
+      prompt: "Com as brancas: as pretas avançaram os peões da ala do rei e deixaram o rei sem defesa. Dê mate em dois lances.",
       before: "d4 f5 Bg5 h6 Bf4 g5 Bg3 f4 e3 h5 Bd3 Rh6",
       line: "Qxh5+ Rxh5 Bg6#",
       comments: ["Entrega a dama: a torre precisa capturar.", "Mate: o bispo usa a diagonal que o peão de `f7` deixou aberta."],
@@ -682,7 +682,7 @@ export const lessonInglesa: LessonDef = {
     ideaMove(
       "inglesa-b4",
       "c4 e5 Nc3 Nf6 g3 d5 cxd5 Nxd5 Bg2 Nb6 Nf3 Nc6 O-O Be7 d3 O-O",
-      "Prepare o avanço `b4`, para ganhar espaço no lado da dama.",
+      "Prepare o avanço `b4`, para ganhar espaço na ala da dama.",
       ["a3", "Rb1"],
       (m) =>
         m.san === "b4"

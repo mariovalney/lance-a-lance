@@ -101,7 +101,7 @@ export const lessonSiciliana: LessonDef = {
       text: "Muita gente não quer enfrentar a teoria da Siciliana Aberta e joga outra coisa no segundo lance.",
       steps: [
         "**Alapin**: 2.`c3`. As brancas preparam `d4` para retomar com peão e ficar com dois peões no centro. Contra ela, ataque `e4` já, com 2...`Nf6`.",
-        "**Fechada**: 2.`Nc3` e depois `g3`. As brancas não abrem o centro e preparam um ataque lento no lado do rei.",
+        "**Fechada**: 2.`Nc3` e depois `g3`. As brancas não abrem o centro e preparam um ataque lento na ala do rei.",
         "**Gambito Smith-Morra**: 2.`d4` `cxd4` 3.`c3`. As brancas dão um peão por desenvolvimento rápido e colunas abertas.",
       ],
       board: boardAfter("e4 c5", BLACK),
@@ -135,7 +135,7 @@ export const lessonSiciliana: LessonDef = {
       "Os lados ficam com peões e planos diferentes",
       ["As pretas ficam com um peão a mais", "As damas saem cedo do tabuleiro"],
       "Ideia da Siciliana",
-      "As pretas trocam um peão de lado por um do centro. As brancas costumam atacar no lado do rei, e as pretas usam a coluna `c` e o lado da dama.",
+      "As pretas trocam um peão de lado por um do centro. As brancas costumam atacar na ala do rei, e as pretas usam a coluna `c` e a ala da dama.",
     ),
   ],
 };
@@ -157,7 +157,7 @@ export const lessonNajdorfDragao: LessonDef = {
       text: "Tem o nome de Miguel Najdorf, mestre polonês que viveu na Argentina, e foi a arma de Fischer e de Kasparov. O lance de peão parece lento, mas prepara muita coisa.",
       steps: [
         "5...`a6`: o peão tira a casa `b5` dos cavalos e do bispo branco.",
-        "Mais tarde, `b5` avança e ganha espaço no lado da dama.",
+        "Mais tarde, `b5` avança e ganha espaço na ala da dama.",
         "E `e5` pode vir para expulsar o cavalo de `d4` do centro.",
       ],
       board: boardAfter(OPEN, BLACK),
@@ -235,7 +235,7 @@ export const lessonNajdorfDragao: LessonDef = {
       before: OPEN,
       line: "g6 Be3 Bg7 f3 O-O Qd2 Nc6",
       comments: ["Abre `g7` para o bispo.", "O bispo vai para a diagonal longa.", "Rei seguro atrás do bispo.", "Desenvolve e pressiona `d4`."],
-      success: "As pretas estão prontas para contra-atacar no centro e no lado da dama.",
+      success: "As pretas estão prontas para contra-atacar no centro e na ala da dama.",
       note: "Linha do Dragão",
     }),
     tapIdea(
@@ -244,7 +244,7 @@ export const lessonNajdorfDragao: LessonDef = {
       "Toque na peça preta que tapa a diagonal do bispo de `g7`.",
       ["f6"],
       "Siga a diagonal de `g7` em direção ao centro.",
-      "O cavalo de `f6`. Quando ele sair, o bispo enxerga até `b2`, e o lado da dama das brancas sente.",
+      "O cavalo de `f6`. Quando ele sair, o bispo enxerga até `b2`, e a ala da dama das brancas sente.",
       "A diagonal do Dragão",
       "black",
     ),
@@ -261,7 +261,7 @@ export const lessonNajdorfDragao: LessonDef = {
       "dragao-quiz",
       "Qual é o plano típico das brancas contra o Dragão?",
       "Trocar o bispo de g7 com Bh6 e abrir a coluna h",
-      ["Trocar as damas cedo", "Atacar no lado da dama com a4 e b4"],
+      ["Trocar as damas cedo", "Atacar na ala da dama com a4 e b4"],
       "Plano contra o Dragão",
       "Sem o bispo de `g7`, as casas escuras em volta do rei preto ficam fracas, e a coluna `h` aberta leva a dama e a torre até lá.",
     ),
@@ -311,7 +311,7 @@ export const lessonFrancesa: LessonDef = {
         "Rei seguro.",
         "Ataca `d4`, a base da corrente de peões branca.",
       ],
-      success: "Depois vêm `Nc6` e `Qb6`, sempre contra `d4`. As brancas atacam no lado do rei, com `f4`-`f5`.",
+      success: "Depois vêm `Nc6` e `Qb6`, sempre contra `d4`. As brancas atacam na ala do rei, com `f4`-`f5`.",
       note: "Linha da Francesa",
     }),
     tapIdea(
@@ -356,7 +356,7 @@ export const lessonFrancesa: LessonDef = {
       "Toque na peça preta que ficou presa atrás dos próprios peões.",
       ["c8"],
       "Procure o bispo que não tem nenhuma casa livre na frente.",
-      "O bispo de `c8` esbarra em `e6`. É o preço da Francesa: os jogadores tentam trocá-lo ou tirá-lo pelo lado da dama, com `b6` e `Ba6`.",
+      "O bispo de `c8` esbarra em `e6`. É o preço da Francesa: os jogadores tentam trocá-lo ou tirá-lo pela ala da dama, com `b6` e `Ba6`.",
       "O bispo ruim",
     ),
     {

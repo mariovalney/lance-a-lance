@@ -33,7 +33,7 @@ export const BOTVINNIK_CAPABLANCA: FamousGame = {
     { san: "c5", text: "As pretas atacam o centro branco mais uma vez." },
     { san: "cxd5", text: "Botvinnik troca no centro, e os peões dobrados se desfazem: o de `c4` sai e fica só o de `c3`." },
     { san: "exd5", text: "As pretas retomam com o peão." },
-    { san: "Bd3", text: "O bispo sai e mira o lado do rei preto." },
+    { san: "Bd3", text: "O bispo sai e mira a ala do rei preto." },
     { san: "O-O", text: "As pretas rocam." },
     { san: "Ne2", text: "O cavalo vai para `e2`, e não para `f3`, para deixar o peão de `f` livre para avançar. É esse peão que vai preparar o avanço para `e4`." },
     { san: "b6", text: "O peão abre caminho para o bispo de `c8` ir a `a6`." },
