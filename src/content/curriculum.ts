@@ -20,6 +20,9 @@ import { lessonAmeaca, lessonCCT, lessonChecklist, lessonSoltas } from "@/conten
 import { lessonCentro, lessonDesenvolvimento, lessonErrosAbertura, lessonReiSeguro } from "@/content/lessons/m7-abertura";
 import { lessonCravada, lessonDescoberto, lessonDesvio, lessonEspeto, lessonGarfo, lessonRemocao, lessonXequeDuplo } from "@/content/lessons/m8-taticas";
 import { lessonGambitoDama, lessonItaliana, lessonLondon, lessonPretasD4, lessonPretasE4 } from "@/content/lessons/m9-aberturas";
+import { lessonEscocesa, lessonEspanhola, lessonGambitoRei, lessonPetrov } from "@/content/lessons/m9-abertas";
+import { lessonCaroKann, lessonEscandinava, lessonFrancesa, lessonNajdorfDragao, lessonSiciliana } from "@/content/lessons/m9-semiabertas";
+import { lessonEslava, lessonGrunfeld, lessonHolandesa, lessonIndiaRei, lessonInglesa, lessonNimzo } from "@/content/lessons/m9-fechadas";
 import { lessonCasasFortes, lessonColunas, lessonEstrutura, lessonPecaBoaRuim, lessonPlano } from "@/content/lessons/m10-meio-jogo";
 import { lessonLucena, lessonOposicao, lessonPhilidor, lessonQuadrado, lessonReiPeao } from "@/content/lessons/m11-finais";
 
@@ -167,13 +170,28 @@ export const CURRICULUM: ModuleDef[] = [
     id: "m9",
     number: 9,
     title: "Aberturas",
-    description: "Ideias, planos e armadilhas de aberturas para brancas e pretas.",
+    description: "As aberturas mais famosas, lance a lance: por que jogar cada uma, as variantes e as armadilhas.",
     lessons: [
       ready(lessonItaliana),
-      ready(lessonLondon),
-      ready(lessonGambitoDama),
+      ready(lessonEspanhola),
+      ready(lessonEscocesa),
+      ready(lessonGambitoRei),
       ready(lessonPretasE4),
+      ready(lessonPetrov),
+      ready(lessonSiciliana),
+      ready(lessonNajdorfDragao),
+      ready(lessonFrancesa),
+      ready(lessonCaroKann),
+      ready(lessonEscandinava),
+      ready(lessonGambitoDama),
       ready(lessonPretasD4),
+      ready(lessonEslava),
+      ready(lessonLondon),
+      ready(lessonIndiaRei),
+      ready(lessonNimzo),
+      ready(lessonGrunfeld),
+      ready(lessonHolandesa),
+      ready(lessonInglesa),
     ],
   },
   {

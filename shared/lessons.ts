@@ -9,12 +9,15 @@ const REWORKED = [
   ...[1, 2, 3, 4].map((n) => `m6-l${n}`),
   ...[1, 2, 3, 4].map((n) => `m7-l${n}`),
   ...[1, 2, 3, 4, 5, 6, 7].map((n) => `m8-l${n}`),
-  ...[1, 2, 3, 4, 5].map((n) => `m9-l${n}`),
+  ...[2, 3, 4, 5].map((n) => `m9-l${n}`),
   ...[1, 2, 3, 4, 5].map((n) => `m10-l${n}`),
   ...[1, 2, 3, 4, 5].map((n) => `m11-l${n}`),
 ];
 
-export const LESSON_VERSIONS: Record<string, number> = Object.fromEntries(REWORKED.map((id) => [id, 2]));
+export const LESSON_VERSIONS: Record<string, number> = {
+  ...Object.fromEntries(REWORKED.map((id) => [id, 2])),
+  "m9-l1": 3,
+};
 
 export function lessonVersion(lessonId: string): number {
   return LESSON_VERSIONS[lessonId] ?? 1;

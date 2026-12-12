@@ -1,142 +1,7 @@
-import type { LessonDef, Screen } from "@/content/types";
-import { hangingPieces } from "@/content/lib/analysis";
-import { afterMove, boardFor } from "@/content/lib/positions";
-import { legalMoves, playLine, uciOf } from "@/lib/chess/game";
-import { readMove } from "@shared/notation";
-import { START_FEN, type Square } from "@/lib/chess/squares";
-import { shuffle } from "@/lib/random";
-
-/** FEN after playing UCI moves from the start. */
-function fenAfter(moves: string[]): string {
-  if (!moves.length) return START_FEN;
-  const res = playLine(START_FEN, moves);
-  if (!res) throw new Error(`bad line ${moves.join(" ")}`);
-  return res.fens[res.fens.length - 1];
-}
-
-function lastOf(moves: string[]): [Square, Square] | undefined {
-  const m = moves[moves.length - 1];
-  return m ? [m.slice(0, 2) as Square, m.slice(2, 4) as Square] : undefined;
-}
-
-interface LineSpec {
-  key: string;
-  prompt: string;
-  before: string[];
-  line: string[];
-  comments: string[];
-  success: string;
-  note: string;
-  mate?: boolean;
-}
-
-function lineScreen(s: LineSpec): Screen {
-  const fen = fenAfter(s.before);
-  return {
-    kind: "sequence",
-    key: s.key,
-    prompt: s.prompt,
-    board: boardFor(fen, { lastMove: lastOf(s.before) }),
-    line: s.line,
-    anyMateAtEnd: s.mate,
-    comments: s.comments,
-    wrong: (m, i) => {
-      const exp = legalMovesAfter(s, i);
-      return `\`${m.san}\` não é o lance da linha. ${exp ? `O próximo é \`${exp}\`: ${s.comments[i] ?? ""}` : ""}`.trim();
-    },
-    success: s.success,
-    mistakeNote: s.note,
-  };
-}
-
-function legalMovesAfter(s: LineSpec, plyIndex: number): string | null {
-  const pre = [...s.before, ...s.line.slice(0, plyIndex * 2)];
-  const fen = fenAfter(pre);
-  const uci = s.line[plyIndex * 2];
-  const m = legalMoves(fen).find((x) => uciOf(x) === uci);
-  return m ? m.san : null;
-}
-
-function quiz(key: string, q: string, a: string, others: string[], note: string): Screen {
-  return {
-    kind: "choice",
-    key,
-    prompt: q,
-    options: shuffle([a, ...others]).map((t) => ({ id: t, label: t })),
-    correct: a,
-    explain: `${a}.`,
-    mistakeNote: note,
-  };
-}
-
-/** "Defend your pawn/piece" in an opening position. */
-function keepEverythingSafe(key: string, before: string[], prompt: string, target: Square, note: string): Screen {
-  const fen = fenAfter(before);
-  const color = fen.split(" ")[1] as "w" | "b";
-  const ok = (m: Parameters<typeof afterMove>[1]) => hangingPieces(afterMove(fen, m)!.fen(), color).length === 0;
-  const sol = legalMoves(fen).find((m) => ok(m))!;
-  return {
-    kind: "move",
-    key,
-    prompt,
-    board: boardFor(fen, { lastMove: lastOf(before), marks: { [target]: "focus" } }),
-    accept: (m) => ok(m),
-    solution: uciOf(sol),
-    wrong: (m) => `Depois de \`${m.san}\`, o peão de \`${target}\` (ou outra peça) fica sem proteção.`,
-    success: "Tudo protegido. Na abertura, um peão a menos já pesa.",
-    mistakeNote: note,
-  };
-}
-
-/** A choice of the next move in a line, each option checked to be legal. */
-function nextMove(key: string, before: string[], prompt: string, options: string[], correct: string, explain: string, note: string): Screen {
-  const fen = fenAfter(before);
-  const legal = new Set(legalMoves(fen).map((m) => m.san));
-  for (const san of options) if (!legal.has(san)) throw new Error(`${san} is not legal after ${before.join(" ")}`);
-  return {
-    kind: "choice",
-    key,
-    prompt,
-    board: boardFor(fen, { lastMove: lastOf(before) }),
-    options: shuffle(options).map((san) => ({ id: san, label: san, mono: true })),
-    correct,
-    explain,
-    mistakeNote: note,
-  };
-}
-
-/** Play the one move that carries the idea. */
-function ideaMove(key: string, before: string[], prompt: string, san: string, wrong: string, success: string, note: string): Screen {
-  const fen = fenAfter(before);
-  const move = legalMoves(fen).find((m) => m.san === san);
-  if (!move) throw new Error(`${san} is not legal after ${before.join(" ")}`);
-  return {
-    kind: "move",
-    key,
-    prompt,
-    board: boardFor(fen, { lastMove: lastOf(before) }),
-    accept: (m) => m.san === san,
-    solution: uciOf(move),
-    wrong: (m) => `\`${m.san}\` (${readMove(m)}) não é o lance. ${wrong}`,
-    success,
-    mistakeNote: note,
-  };
-}
-
-/** Tap the pieces or squares the idea is about. */
-function tapIdea(key: string, before: string[], prompt: string, targets: Square[], wrong: string, success: string, note: string): Screen {
-  const fen = fenAfter(before);
-  return {
-    kind: targets.length > 1 ? "tapAll" : "tap",
-    key,
-    prompt,
-    board: boardFor(fen, { lastMove: lastOf(before) }),
-    targets,
-    wrong: () => wrong,
-    success,
-    mistakeNote: note,
-  } as Screen;
-}
+import type { LessonDef } from "@/content/types";
+import { boardFor } from "@/content/lib/positions";
+import { demo, fenAfter, ideaMove, keepEverythingSafe, lineScreen, nextMove, quiz, tapIdea } from "@/content/lib/openings";
+import { START_FEN } from "@/lib/chess/squares";
 
 /* ---------- Italiana ---------- */
 
@@ -223,6 +88,31 @@ export const lessonItaliana: LessonDef = {
       success: "Esse é o famoso mate de Legal: a dama foi isca.",
       note: "Mate de Legal",
     }),
+    {
+      kind: "explain",
+      title: "As respostas das pretas",
+      text: "Depois de 3.`Bc4`, as pretas escolhem o tipo de jogo.",
+      steps: [
+        "**Giuoco Piano**, \"jogo tranquilo\" em italiano: 3...`Bc5`. Cada bispo mira o ponto fraco do outro lado, `f2` e `f7`.",
+        "**Dois Cavalos**: 3...`Nf6`. As pretas atacam `e4` em vez de copiar. Contra 4.`Ng5`, a defesa é 4...`d5`, fechando a diagonal do bispo.",
+        "**Gambito Evans**: 3...`Bc5` 4.`b4`. As brancas dão um peão para ganhar tempo no bispo e jogar `c3` e `d4`. A Sempre-Viva, em Partidas famosas, começa assim.",
+      ],
+      board: { fen: fenAfter("e4 e5 Nf3 Nc6 Bc4") },
+      demo: demo("e4 e5 Nf3 Nc6 Bc4", [
+        { san: "Bc5", arrows: [{ from: "c4", to: "f7" }, { from: "c5", to: "f2" }] },
+        { from: "e4 e5 Nf3 Nc6 Bc4", san: "Nf6 Ng5 d5", arrows: [{ from: "f6", to: "e4" }], marks: { d5: "good" } },
+        { from: "e4 e5 Nf3 Nc6 Bc4", san: "Bc5 b4", arrows: [{ from: "b4", to: "c5" }] },
+      ]),
+    },
+    ideaMove(
+      "italiana-dois-cavalos",
+      "e4 e5 Nf3 Nc6 Bc4 Nf6 Ng5 d5 exd5",
+      "Dois Cavalos com as pretas: o peão de `d5` foi capturado. Em vez de retomar, ataque o bispo de `c4` com um cavalo.",
+      "Na5",
+      "O cavalo de `c6` tem uma casa que ataca `c4`.",
+      "Retomar com `Nxd5` deixa o cavalo de `g5` capturar em `f7`, um ataque perigoso. Com `Na5`, o bispo sai da diagonal de `f7`.",
+      "Dois Cavalos: Na5",
+    ),
     quiz("italiana-quiz", "Qual é o alvo do bispo branco em `c4` na Italiana?", "O peão de f7, que só o rei defende", ["O peão de a7", "A torre de h8"], "Ideia da Italiana"),
   ],
 };
