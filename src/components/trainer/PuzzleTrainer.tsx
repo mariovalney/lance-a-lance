@@ -23,7 +23,7 @@ import {
   type TrainerPuzzle,
 } from "@/lib/trainer";
 import { getSettings, updateSettings } from "@/lib/settings";
-import { cn } from "@/lib/utils";
+import { cn, deltaTone, formatDelta } from "@/lib/utils";
 
 type Mode = "rated" | "practice";
 
@@ -123,10 +123,11 @@ export const PuzzleTrainer: FC<{ onExit: () => void }> = ({ onExit }) => {
               key={run}
               className={cn(
                 "animate-in fade-in zoom-in-90 rounded-full px-1.5 font-mono text-xs font-bold tabular duration-300",
-                lastDelta >= 0 ? "bg-success-soft text-success" : "bg-danger-soft text-danger",
+                deltaTone(lastDelta),
+                lastDelta > 0 ? "bg-success-soft" : lastDelta < 0 ? "bg-danger-soft" : "bg-muted",
               )}
             >
-              {lastDelta >= 0 ? `+${lastDelta}` : lastDelta}
+              {formatDelta(lastDelta)}
             </span>
           )}
         </div>
@@ -240,7 +241,7 @@ const TrainerDone: FC<{ puzzle: TrainerPuzzle; outcome: Outcome; onNext: () => v
           <p className={cn("font-display text-lg font-bold", titleTone)}>
             {title}
             {outcome.delta !== null && (
-              <span className="ml-2 font-mono text-base tabular">{outcome.delta >= 0 ? `+${outcome.delta}` : outcome.delta}</span>
+              <span className="ml-2 font-mono text-base tabular">{formatDelta(outcome.delta)}</span>
             )}
           </p>
           <span className="text-xs text-muted-foreground">
@@ -310,8 +311,8 @@ const AttemptRow: FC<{ attempt: PuzzleAttempt; onPick: (p: TrainerPuzzle) => voi
         </span>
       </span>
       <span className="flex flex-col items-end">
-        <span className={cn("font-mono text-sm font-bold tabular", h.ratingDelta >= 0 ? "text-success" : "text-danger")}>
-          {h.ratingDelta >= 0 ? `+${h.ratingDelta}` : h.ratingDelta}
+        <span className={cn("font-mono text-sm font-bold tabular", deltaTone(h.ratingDelta))}>
+          {formatDelta(h.ratingDelta)}
         </span>
         <span className="font-mono text-[11px] tabular text-muted-foreground">{h.ratingAfter}</span>
       </span>

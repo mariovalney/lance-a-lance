@@ -9,7 +9,7 @@ import type { Game } from "@/lib/progress/types";
 import { BOT_LEVELS, startPly, type BotLevel } from "@shared/games";
 import { REASON, TITLE, studyStartName } from "@/components/game/text";
 import { navigate, paths } from "@/lib/router";
-import { cn } from "@/lib/utils";
+import { cn, deltaTone, formatDelta } from "@/lib/utils";
 
 /** What the game screen, the review and the history share. */
 
@@ -86,10 +86,11 @@ export const GameHeader: FC<{
               key={version}
               className={cn(
                 "animate-in fade-in zoom-in-90 rounded-full px-1.5 font-mono text-xs font-bold tabular duration-300",
-                delta >= 0 ? "bg-success-soft text-success" : "bg-danger-soft text-danger",
+                deltaTone(delta),
+                delta > 0 ? "bg-success-soft" : delta < 0 ? "bg-danger-soft" : "bg-muted",
               )}
             >
-              {delta >= 0 ? `+${delta}` : delta}
+              {formatDelta(delta)}
             </span>
           )}
         </div>
@@ -266,8 +267,8 @@ export const GameRow: FC<{ game: Game; onPick: () => void }> = ({ game: g, onPic
       </span>
       {g.ratingDelta !== null && g.ratingAfter !== null && (
         <span className="flex flex-col items-end">
-          <span className={cn("font-mono text-sm font-bold tabular", g.ratingDelta >= 0 ? "text-success" : "text-danger")}>
-            {g.ratingDelta >= 0 ? `+${g.ratingDelta}` : g.ratingDelta}
+          <span className={cn("font-mono text-sm font-bold tabular", deltaTone(g.ratingDelta))}>
+            {formatDelta(g.ratingDelta)}
           </span>
           <span className="font-mono text-[11px] tabular text-muted-foreground">{g.ratingAfter}</span>
         </span>
