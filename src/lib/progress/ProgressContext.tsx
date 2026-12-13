@@ -3,8 +3,8 @@ import { Loader2 } from "lucide-react";
 import { ApiOffline } from "@/lib/auth/api";
 import { progressApi } from "@/lib/progress/api";
 import { ProgressContext, type ProgressContextValue } from "@/lib/progress/context";
-import type { ProgressState } from "@/lib/progress/types";
-import { OFFLINE_PROGRESS, finishOfflineGame, startOfflineGame } from "@/lib/progress/offline";
+import type { Game, ProgressState } from "@/lib/progress/types";
+import { OFFLINE_PROGRESS, finishOfflineGame, forgetOfflineGame, startOfflineGame, storeOfflineGame, storedOfflineGame, withOfflineGame } from "@/lib/progress/offline";
 import { continues } from "@shared/games";
 
 /**
@@ -54,15 +54,16 @@ export const OfflineProgress: FC<{ children: ReactNode }> = ({ children }) => (
 );
 
 const ProgressStore: FC<{ initial: ProgressState; offline?: boolean; children: ReactNode }> = ({ initial, offline = false, children }) => {
-  const [state, setState] = useState(initial);
+  const [state, setState] = useState(() => withOfflineGame(initial));
   const latest = useRef(state);
   useEffect(() => {
     latest.current = state;
   }, [state]);
   // Moves are saved one request at a time, in order.
   const moveChain = useRef<Promise<unknown>>(Promise.resolve());
-  // Games played with no connection: nothing about them goes to the server.
-  const offlineGames = useRef(new Set<string>());
+  // The game played with no connection still open on this device: nothing about it goes to the server.
+  // Every answer from the server goes through `withOfflineGame`, so it stays the open game.
+  const offlineGame = useRef<Game | null>(storedOfflineGame());
 
   const recordRun = useCallback<ProgressContextValue["recordRun"]>(async (run) => {
     const answer = await progressApi.recordRun({
@@ -72,13 +73,13 @@ const ProgressStore: FC<{ initial: ProgressState; offline?: boolean; children: R
       mistakes: run.mistakes,
       records: (run.records ?? []).map((r) => ({ key: r.key, value: r.value })),
     });
-    setState(answer.progress);
+    setState(withOfflineGame(answer.progress));
     return answer.run;
   }, []);
 
   const recordPuzzle = useCallback<ProgressContextValue["recordPuzzle"]>(async (puzzleId, status) => {
     const answer = await progressApi.recordPuzzle(puzzleId, status);
-    setState(answer.progress);
+    setState(withOfflineGame(answer.progress));
     return answer.attempt;
   }, []);
 
@@ -87,7 +88,7 @@ const ProgressStore: FC<{ initial: ProgressState; offline?: boolean; children: R
       if (!offline) {
         try {
           const answer = await progressApi.startGame(input);
-          setState(answer.progress);
+          setState(withOfflineGame(answer.progress));
           return answer.game;
         } catch (error) {
           // With no connection the game is played here instead; a study needs the game it comes from.
@@ -95,7 +96,8 @@ const ProgressStore: FC<{ initial: ProgressState; offline?: boolean; children: R
         }
       }
       const game = startOfflineGame(input);
-      offlineGames.current.add(game.id);
+      offlineGame.current = game;
+      storeOfflineGame(game);
       setState((s) => ({ ...s, games: { ...s.games, current: game } }));
       return game;
     },
@@ -103,8 +105,12 @@ const ProgressStore: FC<{ initial: ProgressState; offline?: boolean; children: R
   );
 
   const saveMoves = useCallback<ProgressContextValue["games"]["saveMoves"]>((id, moves, undos) => {
-    // A failed save is caught by the next one, which carries every move.
-    if (!offlineGames.current.has(id)) {
+    const local = offlineGame.current;
+    if (local?.id === id) {
+      offlineGame.current = { ...local, moves };
+      storeOfflineGame(offlineGame.current);
+    } else {
+      // A failed save is caught by the next one, which carries every move.
       moveChain.current = moveChain.current.then(() => progressApi.saveMoves(id, moves, undos)).catch(() => undefined);
     }
     // The read model's open game follows, so leaving the screen and coming
@@ -113,24 +119,28 @@ const ProgressStore: FC<{ initial: ProgressState; offline?: boolean; children: R
   }, []);
 
   const finishGame = useCallback<ProgressContextValue["games"]["finish"]>(async (id, moves, resigned, undos) => {
-    const local = latest.current.games.current;
-    if (local?.id === id && offlineGames.current.delete(id)) {
+    const local = offlineGame.current;
+    if (local?.id === id) {
+      offlineGame.current = null;
+      forgetOfflineGame();
       setState((s) => (s.games.current?.id === id ? { ...s, games: { ...s.games, current: null } } : s));
       return finishOfflineGame(local, moves, resigned);
     }
     await moveChain.current;
     const answer = await progressApi.finishGame(id, moves, resigned, undos);
-    setState(answer.progress);
+    setState(withOfflineGame(answer.progress));
     return answer.game;
   }, []);
 
   const callOffGame = useCallback<ProgressContextValue["games"]["callOff"]>(async (id) => {
-    if (offlineGames.current.delete(id)) {
+    if (offlineGame.current?.id === id) {
+      offlineGame.current = null;
+      forgetOfflineGame();
       setState((s) => (s.games.current?.id === id ? { ...s, games: { ...s.games, current: null } } : s));
       return;
     }
     await moveChain.current;
-    setState((await progressApi.callOffGame(id)).progress);
+    setState(withOfflineGame((await progressApi.callOffGame(id)).progress));
   }, []);
 
   const currentGame = useCallback<ProgressContextValue["games"]["current"]>(async () => {
@@ -141,7 +151,7 @@ const ProgressStore: FC<{ initial: ProgressState; offline?: boolean; children: R
     const open = await progressApi.currentGame();
     if (known && known.id !== open?.id) {
       // Ended or called off elsewhere: the rating and the counts moved too.
-      setState((await progressApi.load()).progress);
+      setState(withOfflineGame((await progressApi.load()).progress));
     } else if (open && !(known && continues(open.moves, known.moves))) {
       setState((s) => ({ ...s, games: { ...s.games, current: open } }));
     }
@@ -149,11 +159,11 @@ const ProgressStore: FC<{ initial: ProgressState; offline?: boolean; children: R
   }, [offline]);
 
   const reset = useCallback(async () => {
-    setState((await progressApi.reset()).progress);
+    setState(withOfflineGame((await progressApi.reset()).progress));
   }, []);
 
   const importBackup = useCallback(async (file: unknown) => {
-    setState((await progressApi.importBackup(file)).progress);
+    setState(withOfflineGame((await progressApi.importBackup(file)).progress));
   }, []);
 
   const games = useMemo<ProgressContextValue["games"]>(

@@ -2,6 +2,7 @@ import { useEffect, type FC } from "react";
 import { CloudOff, Dices, Landmark, Swords } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth/useAuth";
+import { useProgress } from "@/lib/progress/useProgress";
 import { navigate, paths } from "@/lib/router";
 
 /**
@@ -11,6 +12,7 @@ import { navigate, paths } from "@/lib/router";
  */
 export const OfflineScreen: FC = () => {
   const { retry } = useAuth();
+  const { state } = useProgress();
 
   // Back online: try the server again without waiting for the button. Only
   // here, never in a game, which would be lost.
@@ -34,7 +36,7 @@ export const OfflineScreen: FC = () => {
       </div>
       <div className="flex flex-col gap-2">
         <Button variant="outline" className="h-11 justify-start gap-3 rounded-xl font-bold" onClick={() => navigate(paths.game)}>
-          <Swords className="!h-5 !w-5" aria-hidden /> Jogar contra o computador
+          <Swords className="!h-5 !w-5" aria-hidden /> {state.games.current ? "Continuar a partida" : "Jogar contra o computador"}
         </Button>
         <Button variant="outline" className="h-11 justify-start gap-3 rounded-xl font-bold" onClick={() => navigate(paths.friendly)}>
           <Dices className="!h-5 !w-5" aria-hidden /> Amistoso

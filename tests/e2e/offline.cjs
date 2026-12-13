@@ -1,8 +1,9 @@
 // Playing with no connection: the install keeps both engines, so with the
 // network cut the app offers what runs in the browser and plays a game against
-// the computer and a friendly game on the device, neither saved nor rated. A
-// game started while the server is out of reach is played the same way, and
-// coming back online opens the account as it was.
+// the computer and a friendly game on the device, neither sent nor rated. The
+// open game is kept on the device, so a reload resumes it. A game started
+// while the server is out of reach is played the same way, and coming back
+// online opens the account as it was.
 //
 //   pnpm e2e:prepare && URL=http://127.0.0.1:3111 pnpm e2e:offline
 const { chromium } = require("playwright");
@@ -51,6 +52,7 @@ const { chromium } = require("playwright");
   const button = (name) => p.getByRole("button", { name, exact: true });
   const footerText = async () => (await p.locator("body").textContent()) ?? "";
   const progress = async () => (await ctx.request.get(`${base}/api/progress`)).json();
+  const stored = () => p.evaluate(() => localStorage.getItem("lance-a-lance:offline-game:v1"));
 
   /* ---------- installed, the app keeps both engines ---------- */
   await p.goto(base + "/", { waitUntil: "networkidle" });
@@ -90,10 +92,16 @@ const { chromium } = require("playwright");
   check((await p.locator("header").textContent()).includes("sem conexão"), "the header says the game has no connection");
   await p.screenshot({ path: `${OUT}/offline-game.png` });
 
+  // The device keeps the open game: closing the app does not lose it.
+  check(JSON.parse((await stored()) ?? "{}").moves?.length === 2, "the open game is kept on the device");
+  await p.reload({ waitUntil: "load" });
+  g = await myTurn();
+  check(g.phase === "playing" && g.moves === 2 && g.offline === true, `a reload resumes it (${g.phase}, ${g.moves} moves)`);
+
   // Leaving the screen and coming back resumes the game.
   await p.getByRole("button", { name: "Voltar ao início" }).click();
-  check(await until(() => button("Jogar contra o computador").isVisible()), "back goes to the offline screen");
-  await button("Jogar contra o computador").click();
+  check(await until(() => button("Continuar a partida").isVisible()), "back goes to the offline screen, which offers the open game");
+  await button("Continuar a partida").click();
   g = await myTurn();
   check(g.phase === "playing" && g.moves === 2 && g.offline === true, `and coming back resumes the game (${g.moves} moves)`);
 
@@ -102,6 +110,7 @@ const { chromium } = require("playwright");
   check(await until(async () => (await game()).phase === "over"), "abandoning ends the game with no confirmation");
   check((await footerText()).includes("Partida sem conexão não vale rating."), "the result says it was not rated");
   check((await p.getByRole("button", { name: "Ver análise" }).count()) === 0, "and offers no analysis, since it was not saved");
+  check((await stored()) === null, "and the device forgets it");
   await p.screenshot({ path: `${OUT}/offline-over.png` });
 
   /* ---------- a friendly game, with no connection ---------- */
@@ -133,6 +142,10 @@ const { chromium } = require("playwright");
   if (g.turn === g.player) g = await playOne(g);
   else g = await myTurn();
   check(g.phase === "playing", `the engine plays it (${g.moves} moves)`);
+  const moves = g.moves;
+  await p.reload({ waitUntil: "networkidle" });
+  g = await myTurn();
+  check(g.phase === "playing" && g.offline === true && g.moves === moves, `a reload with the server back resumes it on the device (${g.moves} moves)`);
   await p.getByRole("button", { name: "Abandonar" }).click();
   check(await until(async () => (await game()).phase === "over"), "it ends here");
   check((await footerText()).includes("Partida sem conexão não vale rating."), "unrated");

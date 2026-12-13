@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type FC, type ReactNode } from "react";
 import { ApiOffline, CLOSED_CONFIG, fetchAccount, fetchConfig, login, logout, signup } from "@/lib/auth/api";
 import { AuthContext, type AuthState } from "@/lib/auth/context";
+import { forgetOfflineGame } from "@/lib/progress/offline";
 
 /**
  * Keys older versions of the app kept in the browser: the progress copy, the
@@ -60,6 +61,8 @@ export const AuthProvider: FC<{ children: ReactNode }> = ({ children }) => {
 
   const signOut = useCallback(async () => {
     await logout().catch(() => undefined);
+    // The game played with no connection is the one thing kept on the device, and it leaves with whoever played it.
+    forgetOfflineGame();
     const config = await fetchConfig().catch(() => CLOSED_CONFIG);
     setState({ kind: "anonymous", ...config });
   }, []);
