@@ -18,6 +18,7 @@ export const GameTitle: FC<{ game: Game }> = ({ game }) => (
   <>
     Computador <span className="font-mono tabular">{game.level}</span>
     {game.study ? (game.assisted ? " · estudo assistido" : " · estudo") : game.assisted ? " · assistida" : ""}
+    {game.offline && " · sem conexão"}
   </>
 );
 

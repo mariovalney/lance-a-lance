@@ -1,4 +1,4 @@
-import { useEffect, useState, type FC } from "react";
+import { useEffect, useState, type FC, type ReactNode } from "react";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -7,7 +7,7 @@ import type { LessonRunResult } from "@/lib/progress/types";
 import type { LessonRunOutcome } from "@shared/types";
 import { AuthProvider } from "@/lib/auth/AuthProvider";
 import { useAuth } from "@/lib/auth/useAuth";
-import { ProgressProvider } from "@/lib/progress/ProgressContext";
+import { OfflineProgress, ProgressProvider } from "@/lib/progress/ProgressContext";
 import { useProgress } from "@/lib/progress/useProgress";
 import { followingLesson, isRepeat } from "@/lib/progress/availability";
 import { HomeScreen } from "@/components/home/HomeScreen";
@@ -28,7 +28,7 @@ import { AdminScreen } from "@/components/admin/AdminScreen";
 import { FamousList, FamousTopics } from "@/components/famous/FamousList";
 import { FamousViewer } from "@/components/famous/FamousViewer";
 import { FAMOUS_TOPICS, findFamous } from "@/content/famous";
-import { goBack, navigate, paths, useRoute } from "@/lib/router";
+import { goBack, navigate, paths, useRoute, type Route } from "@/lib/router";
 
 /** A finished lesson run, shown at the lesson's address until the next run starts. */
 interface Finished {
@@ -142,14 +142,6 @@ const Shell: FC = () => {
     );
   }
 
-  if (route.name === "game") {
-    return (
-      <div className="h-full">
-        <GameScreen />
-      </div>
-    );
-  }
-
   if (route.name === "games") {
     return (
       <div className="h-full">
@@ -162,6 +154,51 @@ const Shell: FC = () => {
     return (
       <div className="h-full">
         <GameReview key={route.gameId} gameId={route.gameId} />
+      </div>
+    );
+  }
+
+  if (route.name === "learn") {
+    return (
+      <div className="h-full">
+        <LearnScreen onStart={(ref) => start(ref)} onBack={goHome} />
+      </div>
+    );
+  }
+
+  return standalone(route) ?? <HomeScreen />;
+};
+
+/**
+ * The screens that need nothing from the server once the app is installed:
+ * a game against the computer (played on the device when there is no
+ * connection), the friendly games and the famous games. Null for any other.
+ */
+function standalone(route: Route): ReactNode {
+  const goHome = () => goBack(paths.home);
+
+  if (route.name === "game") {
+    return (
+      <div className="h-full">
+        <GameScreen />
+      </div>
+    );
+  }
+
+  if (route.name === "friendly") {
+    return (
+      <div className="h-full">
+        <FriendlyScreen onBack={goHome} />
+      </div>
+    );
+  }
+
+  if (route.name === "friendlyGame") {
+    const variant = findVariant(route.variant);
+    if (!variant) return <Redirect to={paths.friendly} />;
+    return (
+      <div className="h-full">
+        <FriendlyGame variant={variant} onExit={() => goBack(paths.friendly)} />
       </div>
     );
   }
@@ -192,40 +229,26 @@ const Shell: FC = () => {
     );
   }
 
-  if (route.name === "learn") {
-    return (
-      <div className="h-full">
-        <LearnScreen onStart={(ref) => start(ref)} onBack={goHome} />
-      </div>
-    );
-  }
+  return null;
+}
 
-  if (route.name === "friendly") {
-    return (
+/** No server to reach: the screens that work without it, and the offline screen at any other address. */
+const OfflineShell: FC = () => {
+  const route = useRoute();
+  return (
+    standalone(route) ?? (
       <div className="h-full">
-        <FriendlyScreen onBack={goHome} />
+        <OfflineScreen />
       </div>
-    );
-  }
-
-  if (route.name === "friendlyGame") {
-    const variant = findVariant(route.variant);
-    if (!variant) return <Redirect to={paths.friendly} />;
-    return (
-      <div className="h-full">
-        <FriendlyGame variant={variant} onExit={() => goBack(paths.friendly)} />
-      </div>
-    );
-  }
-
-  return <HomeScreen />;
+    )
+  );
 };
 
 /**
  * Nothing but the password reset link is reachable without an account, and the
  * progress store only mounts once there is one to load it into. Progress is
- * the account's alone, so a server that cannot be reached leaves nothing to
- * show and says so. Signing in happens at whatever address the app was opened
+ * the account's alone, so a server that cannot be reached leaves only what
+ * works without it. Signing in happens at whatever address the app was opened
  * on, so it opens there once somebody is in.
  */
 const Gate: FC = () => {
@@ -254,9 +277,9 @@ const Gate: FC = () => {
 
   if (state.kind === "offline") {
     return (
-      <div className="h-full">
-        <OfflineScreen />
-      </div>
+      <OfflineProgress>
+        <OfflineShell />
+      </OfflineProgress>
     );
   }
 
@@ -280,7 +303,7 @@ const Gate: FC = () => {
   }
 
   return (
-    <ProgressProvider key={state.account.id}>
+    <ProgressProvider key={state.account.id} offline={<OfflineShell />}>
       <Shell />
     </ProgressProvider>
   );

@@ -4,6 +4,8 @@ import type { Game, LessonRunResult, Page, ProgressState, PuzzleAttempt, PuzzleS
 
 export interface ProgressContextValue {
   state: ProgressState;
+  /** No server to reach: the account's progress is not here, and games are played on this device only. */
+  offline: boolean;
   /** Reports a finished lesson run; answers with what the server scored. */
   recordRun: (run: LessonRunResult) => Promise<LessonRunOutcome>;
   /** Reports a rated puzzle attempt. */

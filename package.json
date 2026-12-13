@@ -30,7 +30,8 @@
     "e2e:api": "node tests/e2e/api.cjs",
     "e2e:demo": "node tests/e2e/demo.cjs",
     "e2e:famous": "node tests/e2e/famous.cjs",
-    "e2e:friendly": "node tests/e2e/friendly.cjs"
+    "e2e:friendly": "node tests/e2e/friendly.cjs",
+    "e2e:offline": "node tests/e2e/offline.cjs"
   },
   "dependencies": {
     "@hono/node-server": "^2.1.1",

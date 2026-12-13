@@ -83,7 +83,7 @@ function boardAt(moves: string[]) {
 
 /** A game against the computer at `/partida`: the one in progress, or the setup for a new one. */
 export const GameScreen: FC = () => {
-  const { state, games } = useProgress();
+  const { state, games, offline } = useProgress();
   const stats = state.games;
   const engines = useGameEngines();
 
@@ -265,6 +265,8 @@ export const GameScreen: FC = () => {
    */
   const follow = async (open: Game | null) => {
     const local = current.current;
+    // A game played with no connection exists here only.
+    if (local?.offline) return;
     if (local && (phase === "playing" || phase === "failed")) {
       if (open?.id === local.id) {
         if (open.undos !== local.undos || !continues(open.moves, local.moves)) show(open);
@@ -352,12 +354,19 @@ export const GameScreen: FC = () => {
   const player: Color = game?.player ?? "w";
   const turn = turnOf(board.fen);
   const legal = phase === "playing" && !thinking && turn === player ? legalMoves(board.fen).map(uciOf) : [];
-  const rated = game ? isRatedGame({ assisted: game.assisted, study: game.study !== null }, game.moves.length) : false;
+  const rated = game && !game.offline ? isRatedGame({ assisted: game.assisted, study: game.study !== null }, game.moves.length) : false;
   const headerGame = phase === "setup" ? null : game;
 
   let footer;
   if (phase === "setup") {
-    footer = <FeedbackBar tone="neutral" actionLabel="Começar" onAction={() => void start()} />;
+    footer = (
+      <FeedbackBar
+        tone="neutral"
+        message={offline ? "Sem conexão, a partida não fica salva e não vale rating." : undefined}
+        actionLabel="Começar"
+        onAction={() => void start()}
+      />
+    );
   } else if (phase === "loading" || phase === "saving") {
     footer = (
       <FeedbackBar
@@ -372,11 +381,13 @@ export const GameScreen: FC = () => {
   } else if (phase === "failed" && failure) {
     footer = <FeedbackBar tone="wrong" title={FAILURE[failure]} message="Confira a conexão." actionLabel="Tentar de novo" onAction={retry} />;
   } else if (phase === "over" && game?.outcome && game.reason) {
-    const unrated = game.study
-      ? " Partida de estudo não vale rating."
-      : game.assisted
-        ? " Partida assistida não vale rating."
-        : " Partida curta demais para valer rating.";
+    const unrated = game.offline
+      ? " Partida sem conexão não vale rating."
+      : game.study
+        ? " Partida de estudo não vale rating."
+        : game.assisted
+          ? " Partida assistida não vale rating."
+          : " Partida curta demais para valer rating.";
     footer = (
       <FeedbackBar
         tone={game.outcome === "win" ? "correct" : game.outcome === "draw" ? "partial" : "wrong"}
@@ -385,13 +396,16 @@ export const GameScreen: FC = () => {
         actionLabel="Nova partida"
         onAction={() => setPhase("setup")}
         extra={
-          <button
-            type="button"
-            onClick={() => navigate(paths.gameReview(game.id), { state: { analyse: true } })}
-            className="inline-flex items-center gap-1.5 self-start text-sm font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-          >
-            <Sparkles className="h-4 w-4" aria-hidden /> Ver análise
-          </button>
+          // Not saved anywhere, so there is nothing to analyse.
+          !game.offline && (
+            <button
+              type="button"
+              onClick={() => navigate(paths.gameReview(game.id), { state: { analyse: true } })}
+              className="inline-flex items-center gap-1.5 self-start text-sm font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+            >
+              <Sparkles className="h-4 w-4" aria-hidden /> Ver análise
+            </button>
+          )
         }
       />
     );
@@ -423,6 +437,8 @@ export const GameScreen: FC = () => {
         subtitle={
           headerGame ? (
             <GameTitle game={headerGame} />
+          ) : offline ? (
+            "Sem conexão"
           ) : (
             <>
               <span className="font-mono tabular">{stats.played}</span> {stats.played === 1 ? "partida" : "partidas"}
@@ -431,7 +447,8 @@ export const GameScreen: FC = () => {
         }
         delta={lastDelta}
         version={finished}
-        history={phase === "setup"}
+        history={phase === "setup" && !offline}
+        rating={!offline}
         material={phase === "setup" ? null : materialFor(board.fen, player)}
       />
 
@@ -444,6 +461,7 @@ export const GameScreen: FC = () => {
           legal,
           moves: board.sans.length,
           assisted: Boolean(game?.assisted),
+          offline: Boolean(game?.offline),
           study: game?.study?.ply ?? null,
           hint: hint ? `${hint.from}${hint.to}` : null,
           ply: null,

@@ -68,27 +68,12 @@ function pwaPlugin(): Plugin[] {
       ],
     },
     workbox: {
-      // Everything is precached: the lessons and the puzzles are in the bundle
-      // and the sounds are synthesized, so the app works fully offline.
-      globPatterns: ["**/*.{js,css,html,woff2,png,svg,ico,webmanifest}"],
+      // Everything is precached: the lessons and the puzzles are in the bundle,
+      // the sounds are synthesized, and both engines (Stockfish, about 1.8 MB,
+      // and Fairy-Stockfish for the friendly games, about 0.9 MB) come along,
+      // so a game against the computer can be played with no connection.
+      globPatterns: ["**/*.{js,css,html,woff2,png,svg,ico,webmanifest,wasm}"],
       maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
-      // Except the chess engine (about 1.8 MB), which only a game needs: it is
-      // cached the first time somebody plays, not on every install.
-      globIgnores: ["engine/**"],
-      runtimeCaching: [
-        {
-          urlPattern: ({ url }) => url.pathname.startsWith("/engine/"),
-          handler: "CacheFirst",
-          options: { cacheName: "engine", expiration: { maxEntries: 4 } },
-        },
-        {
-          // Fairy-Stockfish's wasm (friendly games), cached the first time
-          // somebody opens a friendly game rather than precached on install.
-          urlPattern: ({ url }) => url.pathname.endsWith(".wasm") && !url.pathname.startsWith("/engine/"),
-          handler: "CacheFirst",
-          options: { cacheName: "ffish", expiration: { maxEntries: 4 } },
-        },
-      ],
       // Only the addresses the app answers fall back to the shell. Anything
       // else has to reach the server, which answers 404. The list is
       // shared/routes.ts; here a trailing slash is allowed too.

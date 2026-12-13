@@ -4,7 +4,6 @@
  * lesson run before it is reported.
  */
 export type {
-  Game,
   GameEndReason,
   GameKind,
   GameOutcome,
@@ -17,10 +16,18 @@ export type {
   Stars,
   Streak,
 } from "@shared/types";
-import type { ProgressView } from "@shared/types";
+import type { Game as SavedGame, ProgressView } from "@shared/types";
+
+/**
+ * A game as the server keeps it, or one played with no connection: that one
+ * (`offline`) lives on this device only, is never saved and never rated.
+ */
+export type Game = SavedGame & { offline?: true };
 
 /** Everything the app shows about the signed-in person's progress. */
-export type ProgressState = ProgressView;
+export type ProgressState = Omit<ProgressView, "games"> & {
+  games: Omit<ProgressView["games"], "current"> & { current: Game | null };
+};
 
 export interface RecordEntry {
   key: string;

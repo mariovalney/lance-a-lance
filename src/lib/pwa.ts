@@ -52,3 +52,12 @@ export function watchForUpdates(): void {
     setInterval(() => void registration.update().catch(() => undefined), 60 * 60 * 1000);
   });
 }
+
+/**
+ * Both engines were once cached on first use, under these names; they come
+ * with the install now, so the old copies are only taking space.
+ */
+export function dropOldCaches(): void {
+  if (!("caches" in window)) return;
+  for (const name of ["engine", "ffish"]) void caches.delete(name).catch(() => undefined);
+}
