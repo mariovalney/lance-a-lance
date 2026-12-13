@@ -18,7 +18,21 @@ import { lessonDetalhesNotacao, lessonSimbolos } from "@/content/lessons/m4-simb
 import { lessonCorredor, lessonDamaRei, lessonDuasTorres, lessonMateEm1, lessonPastor, lessonTorreRei } from "@/content/lessons/m5-mates";
 import { lessonAmeaca, lessonCCT, lessonChecklist, lessonSoltas } from "@/content/lessons/m6-pensar";
 import { lessonCentro, lessonDesenvolvimento, lessonErrosAbertura, lessonReiSeguro } from "@/content/lessons/m7-abertura";
-import { lessonCravada, lessonDescoberto, lessonDesvio, lessonEspeto, lessonGarfo, lessonRemocao, lessonXequeDuplo } from "@/content/lessons/m8-taticas";
+import {
+  lessonAtracao,
+  lessonCravada,
+  lessonDescoberto,
+  lessonDesvio,
+  lessonEspeto,
+  lessonGarfo,
+  lessonInterferencia,
+  lessonIntermediario,
+  lessonLiberacao,
+  lessonPecaPresa,
+  lessonRaioX,
+  lessonRemocao,
+  lessonXequeDuplo,
+} from "@/content/lessons/m8-taticas";
 import { lessonGambitoDama, lessonItaliana, lessonLondon, lessonPretasD4, lessonPretasE4 } from "@/content/lessons/m9-aberturas";
 import { lessonEscocesa, lessonEspanhola, lessonGambitoRei, lessonPetrov } from "@/content/lessons/m9-abertas";
 import { lessonCaroKann, lessonEscandinava, lessonFrancesa, lessonNajdorfDragao, lessonSiciliana } from "@/content/lessons/m9-semiabertas";
@@ -165,6 +179,12 @@ export const CURRICULUM: ModuleDef[] = [
       ready(lessonXequeDuplo),
       ready(lessonRemocao),
       ready(lessonDesvio),
+      ready(lessonAtracao),
+      ready(lessonPecaPresa),
+      ready(lessonIntermediario),
+      ready(lessonRaioX),
+      ready(lessonInterferencia),
+      ready(lessonLiberacao),
     ],
   },
   {

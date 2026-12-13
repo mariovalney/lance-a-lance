@@ -26,7 +26,7 @@ Lesson titles, interface copy and the chess vocabulary stay in Portuguese throug
 ## 1. Summary
 
 - **Product:** a chess course from nothing to intermediate, in Brazilian Portuguese, aimed at the phone.
-- **Content:** 12 modules and 79 short lessons, every one with interactive exercises on the board.
+- **Content:** 12 modules and 85 short lessons, every one with interactive exercises on the board.
 - **Progress:** XP, levels named after pieces, stars per lesson, personal records, and a list of mistakes to review.
 - **Puzzle trainer:** separate from the lessons, with 5,353 real Lichess puzzles (CC0), a personal rating, filters by theme and opening, and a full paginated history.
 - **Games:** against Stockfish in the browser, levels 400 to 2400, with a game rating of its own (section 15).
@@ -252,7 +252,7 @@ The published HTML was about 1.5 MB, most of it the puzzles.
 | 5. Primeiros mates | Mate em 1 · Mate do corredor · Dama e rei contra rei · Duas torres contra rei · Torre e rei contra rei · Mate pastor e como se defender |
 | 6. Como pensar a cada lance | O que o adversário ameaça? · Xeques, capturas e ameaças · Peças soltas · O checklist completo |
 | 7. Princípios de abertura | Controle o centro · Desenvolva as peças · Rei seguro com o roque · Erros comuns e armadilhas |
-| 8. Táticas | Garfo · Cravada · Espeto · Ataque descoberto · Xeque duplo · Remoção do defensor · Desvio |
+| 8. Táticas | Garfo · Cravada · Espeto · Ataque descoberto · Xeque duplo · Remoção do defensor · Desvio · Atração · Peça presa · Lance intermediário · Ataque em raio X · Interferência · Liberação |
 | 9. Aberturas | Italiana · Espanhola · Escocesa · Gambito do Rei · Com pretas contra 1.e4 · Petrov · Siciliana · Najdorf e Dragão · Francesa · Caro-Kann · Escandinava · Gambito da Dama · Com pretas contra 1.d4 · Eslava · London · Índia do Rei · Nimzo-Índia · Grünfeld · Holandesa · Inglesa |
 | 10. Meio-jogo | Estrutura de peões · Colunas abertas · Casas fortes · Peça boa e peça ruim · Montando um plano |
 | 11. Finais | Regra do quadrado · Oposição · Rei e peão contra rei · Posição de Lucena · Posição de Philidor |
@@ -284,7 +284,7 @@ mkdir -p data && curl -sL https://database.lichess.org/lichess_db_puzzle.csv.zst
 ```
 
 ```bash
-mkdir -p data && curl -sL https://database.lichess.org/lichess_db_puzzle.csv.zst | python3 scripts/data/filter_lesson_puzzles.py data/puzzles_raw.json && npx tsx scripts/curate-puzzles.ts
+mkdir -p data && curl -sL https://database.lichess.org/lichess_db_puzzle.csv.zst | python3 scripts/data/filter_lesson_puzzles.py data/puzzles_raw.json && npx tsx scripts/curate-puzzles.ts && npx tsx scripts/curate-tactics.ts
 ```
 
 - **What the filters do:**
@@ -862,3 +862,17 @@ In December 2026 Mário asked for the app to work offline, "pelo menos as partid
 - **Two ways in.** The installed app opened with no network shows "Sem conexão" with buttons to the three, and tries the server again by itself on the browser's `online` event. A game started while the server is out of reach (the start hits `ApiOffline`) is played on the device instead of failing, with the account's rating still on screen and unchanged. A study is not, since it copies a saved game.
 - **The engines come with the install.** Stockfish (about 1.8 MB) and Fairy-Stockfish (about 0.9 MB) used to be cached on first use, so a phone that had never played could not play offline. Now both are precached: about 2.7 MB more on install, and again only when a file changes, which is rare, since the engine is shipped as published and ffish's file name carries its hash. The old runtime caches are deleted on boot.
 - **Checked:** `e2e:offline`, new and in CI. With the network cut, a game against the computer starts, resumes after leaving the screen and ends unrated with no analysis offered, a friendly game plays, and the account opens by itself once the network is back, with no game saved; a reload in the middle of a game resumes it, offline and online. With the server refusing to start a game, it is played on the device and the account never hears of it.
+
+## 30. Six more tactics
+
+In December 2026, with the offline games done, Mário asked for the rest of the queue: the tactics the trainer already filters by and the course did not teach. Module 8 went from seven lessons to thirteen, after Desvio: **Atração**, **Peça presa**, **Lance intermediário**, **Ataque em raio X**, **Interferência** and **Liberação**, the names the trainer uses for Lichess's `attraction`, `trappedPiece`, `intermezzo`, `xRayAttack`, `interference` and `clearance`. Each follows the module's pattern (`tacticLesson`): the idea with its moves played on a board, the piece that starts the blow on a real position, three puzzles, the method in three steps on the same board, three more.
+
+- **Where the puzzles come from.** The pass over the Lichess dump that built the first seven pools did not include these themes. Rather than download the dump again, `scripts/curate-tactics.ts` takes them from the trainer's own puzzles (`trainer.json`, Lichess CC0), up to rating 1500 and three moves of the player, each puzzle in one pool only (the smallest pools pick first), and merges them into `puzzles.json`. That leaves 15 to 55 puzzles per theme, enough for the seven a lesson draws. The same puzzles can come up in the trainer.
+- **The examples.** Four are built positions, two are real games:
+  - Atração: `3q1bk1/pp3pp1/2p5/6N1/8/8/PPP2PP1/4R1KR w`. 1.Rh8+ Kxh8 (forced: the bishop and the pawns close the other squares) 2.Nxf7+ and 3.Nxd8. The engine gives +8.1 for 1.Rh8+ and +0.2 for the next move.
+  - Peça presa: `6k1/pp3pp1/2p5/8/8/2P2P2/PP1N1KPb/8 w`, the bishop that took on h2. 1.g3 is +4.5, every other move about 0. A first draft with the king on f1 lost the point (the bishop took g3), and one with a black pawn on h7 gave Black a way out with ...h5-h4.
+  - Lance intermediário: Lichess puzzle 01e5j. 24.Qxf8+ Kxf8 25.Rxb5 is +7.1; 24.Rxb5 at once is -2.6, since 24...Rxa8 leaves Black two pawns up.
+  - Ataque em raio X: `6k1/2Rr1pp1/3r3p/8/8/8/3R1PPP/6K1 w`. 1.Rxd7 is +5.6; the h6 pawn is there so that 1.Rc8+ is no back rank mate (+0.0).
+  - Interferência: `2r4r/4kpp1/1N2p3/4P3/8/8/5PPP/2RR2K1 w`. 1.Rd7+ (the knight guards d7, the e5 and e6 pawns close d6, e6 and f6) and mate on c8 with the king on e8 or f8, in the way of the h8 rook. Mate in 2 for the engine.
+  - Liberação: Lichess puzzle 04YLh. 28.Qxd5+ cxd5 29.Rf8#, the queen leaving the f-file with check; mate in 2 for the engine.
+- **Checked:** `ONLY=m8 RUNS=200 pnpm validate`, a walkthrough of the six lessons and a screenshot of every step of each first explanation.

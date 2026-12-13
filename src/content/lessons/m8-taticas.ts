@@ -290,3 +290,218 @@ export const lessonDesvio = tacticLesson({
   hint: "Uma peça adversária está segurando tudo. Force-a a sair do lugar.",
   success: "O defensor foi desviado e a posição caiu.",
 });
+
+export const lessonAtracao = tacticLesson({
+  id: "m8-l8",
+  title: "Atração",
+  summary: "Obrigue uma peça dele a ir para a casa do golpe.",
+  theme: "attraction",
+  concept:
+    "Na **atração**, você oferece uma peça para obrigar uma peça dele, quase sempre o rei, a ir para uma casa ruim. Lá, ela fica exposta a um garfo ou a um mate.",
+  board: { fen: "3q1bk1/pp3pp1/2p5/6N1/8/8/PPP2PP1/4R1KR w - - 0 1" },
+  conceptSteps: [
+    "A torre dá xeque em `h8`. As outras casas do rei estão fechadas: ele é obrigado a capturar.",
+    "Com o rei em `h8`, o cavalo captura em `f7` com xeque e ataca a dama.",
+    "O rei sai do xeque, e o cavalo captura a dama.",
+  ],
+  conceptDemo: [
+    { moves: ["h1h8", "g8h8"] },
+    { moves: ["g5f7"], arrows: [{ from: "f7", to: "h8" }, { from: "f7", to: "d8" }] },
+    { moves: ["h8h7", "f7d8"] },
+  ],
+  tipTitle: "Como montar uma atração",
+  tip: "Comece pela pergunta: em que casa a peça dele ficaria mal?",
+  steps: [
+    "Ache a casa do golpe. Aqui, com o rei em `h8`, o cavalo daria garfo de `f7`.",
+    "Ofereça uma peça nessa casa de um jeito que ele tenha que capturar. Com xeque, ele não tem escolha.",
+    "Depois da captura, aplique o golpe.",
+  ],
+  methodDemo: [
+    { marks: { h8: "focus", d8: "focus", f7: "hint" } },
+    { moves: ["h1h8", "g8h8"] },
+    { moves: ["g5f7"], arrows: [{ from: "f7", to: "h8" }, { from: "f7", to: "d8" }] },
+  ],
+  lookFor: "uma atração",
+  hint: "Procure um sacrifício que obrigue uma peça dele a ir para a casa do golpe.",
+  success: "A peça dele foi parar na casa do golpe.",
+});
+
+export const lessonPecaPresa = tacticLesson({
+  id: "m8-l9",
+  title: "Peça presa",
+  summary: "Uma peça sem casa para fugir pode ser capturada.",
+  theme: "trappedPiece",
+  concept:
+    "Uma **peça presa** não tem casa segura para fugir: atacou, ela cai. As que mais ficam presas são as que entram fundo no seu campo ou param na borda do tabuleiro.",
+  board: { fen: "6k1/pp3pp1/2p5/8/8/2P2P2/PP1N1KPb/8 w - - 0 1", lastMove: ["d6", "h2"] },
+  conceptSteps: [
+    "O bispo preto capturou o peão de `h2`. Ele só tem duas casas, `g1` e `g3`, e o seu rei vigia as duas.",
+    "Avance o peão para `g3`. O bispo continua sem saída, e a casa `g2` fica livre para o rei.",
+    "As pretas jogam, e o rei vai a `g2` atacar o bispo. Ele não tem para onde ir.",
+  ],
+  conceptDemo: [
+    { marks: { h2: "focus" }, area: ["g1", "g3"] },
+    { moves: ["g2g3"], marks: { h2: "bad" } },
+    { moves: ["g8h7", "f2g2"], arrows: [{ from: "g2", to: "h2" }] },
+  ],
+  tipTitle: "Como prender uma peça",
+  tip: "Antes de atacar uma peça, conte as casas dela.",
+  steps: [
+    "Ache uma peça dele com poucas saídas: na borda, ou no meio das suas peças.",
+    "Feche as saídas que sobram, de preferência com um peão.",
+    "Ataque: ela não tem para onde ir.",
+  ],
+  methodDemo: [
+    { marks: { h2: "focus" }, area: ["g1", "g3"] },
+    { moves: ["g2g3"], marks: { h2: "bad" } },
+    { moves: ["g8h7", "f2g2"], arrows: [{ from: "g2", to: "h2" }] },
+  ],
+  lookFor: "uma peça presa",
+  hint: "Procure uma peça dele com poucas casas. Feche as saídas ou ataque.",
+  success: "A peça ficou sem saída.",
+});
+
+// A real game (Lichess puzzle 01e5j, CC0): 24.Qxf8+ Kxf8 25.Rxb5.
+export const lessonIntermediario = tacticLesson({
+  id: "m8-l10",
+  title: "Lance intermediário",
+  summary: "Antes de capturar de volta, um lance que ele é obrigado a responder.",
+  theme: "intermezzo",
+  concept:
+    "Quando ele captura uma peça sua, nem sempre o melhor é capturar de volta na hora. O **lance intermediário** vem antes: um xeque ou uma ameaça que ele precisa atender. Depois, você captura.",
+  board: { fen: "Q4rk1/5ppp/4p3/1q1p4/8/8/P5PP/1R5K w - - 0 24", lastMove: ["c4", "b5"] },
+  examplePuzzle: "01e5j",
+  conceptSteps: [
+    "As pretas acabaram de capturar em `b5`. A sua torre pode capturar a dama, mas a torre de `f8` ataca a sua.",
+    "Se você capturar logo, ele captura a sua dama e fica com dois peões a mais.",
+    "Antes, capture a torre com xeque. O rei é obrigado a capturar de volta.",
+    "A dama dele continua em `b5`. Agora, sim, capture.",
+  ],
+  conceptDemo: [
+    { arrows: [{ from: "b1", to: "b5", tone: "hint" }, { from: "f8", to: "a8", tone: "focus" }], marks: { a8: "bad" } },
+    { moves: ["b1b5", "f8a8"] },
+    { fen: "Q4rk1/5ppp/4p3/1q1p4/8/8/P5PP/1R5K w - - 0 24", moves: ["a8f8", "g8f8"] },
+    { moves: ["b1b5"] },
+  ],
+  tipTitle: "Como achar",
+  tip: "Capturar de volta pode esperar um lance.",
+  steps: [
+    "Quando ele capturar, pare antes de capturar de volta.",
+    "Procure um lance que ele seja obrigado a responder: um xeque, ou uma captura que ameace algo maior.",
+    "Depois da resposta dele, capture de volta. A peça dele continua lá.",
+  ],
+  methodDemo: [
+    { marks: { b5: "focus" }, arrows: [{ from: "f8", to: "a8", tone: "focus" }] },
+    { moves: ["a8f8", "g8f8"] },
+    { moves: ["b1b5"] },
+  ],
+  lookFor: "um lance intermediário",
+  hint: "Antes de capturar de volta, procure um xeque ou uma ameaça maior.",
+  success: "Primeiro o lance que ele tinha que responder, depois a captura.",
+});
+
+export const lessonRaioX = tacticLesson({
+  id: "m8-l11",
+  title: "Ataque em raio X",
+  summary: "Uma peça sua enxerga através de uma peça dele.",
+  theme: "xRayAttack",
+  concept:
+    "No **raio X**, uma peça sua mira uma casa através de uma peça dele. Quando essa peça sai da frente, a sua passa a atacar aquela casa.",
+  board: { fen: "6k1/2Rr1pp1/3r3p/8/8/8/3R1PPP/6K1 w - - 0 1" },
+  conceptSteps: [
+    "A torre de `d6` defende a de `d7`. Mas ela está na coluna da sua torre de `d2`.",
+    "Capture em `d7`. Se a torre de `d6` capturar de volta, ela sai da frente da sua torre.",
+    "Agora a torre de `d2` enxerga `d7` e captura de novo. Você ganhou uma torre.",
+  ],
+  conceptDemo: [
+    { arrows: [{ from: "d6", to: "d7", tone: "hint" }, { from: "d2", to: "d6", tone: "focus" }], marks: { d7: "focus" } },
+    { moves: ["c7d7", "d6d7"] },
+    { moves: ["d2d7"] },
+  ],
+  tipTitle: "Como usar",
+  tip: "Ao contar quem ataca e quem defende uma casa, olhe também através das peças.",
+  steps: [
+    "Ache uma peça dele entre uma peça sua e uma casa importante, na mesma linha.",
+    "Se ela sair da frente, a sua peça passa a atacar aquela casa.",
+    "Capture na casa com outra peça. Se ele capturar de volta com a peça da frente, a de trás captura de novo.",
+  ],
+  methodDemo: [
+    { marks: { d6: "focus", d7: "soft" }, arrows: [{ from: "d2", to: "d6", tone: "hint" }] },
+    { moves: ["c7d7", "d6d7"], arrows: [{ from: "d2", to: "d7", tone: "good" }] },
+    { moves: ["d2d7"] },
+  ],
+  lookFor: "um raio X",
+  hint: "Uma peça sua mira através de uma peça dele. Faça essa peça sair da frente.",
+  success: "A peça de trás entrou no lance.",
+});
+
+export const lessonInterferencia = tacticLesson({
+  id: "m8-l12",
+  title: "Interferência",
+  summary: "Corte o caminho entre uma peça dele e quem a defende.",
+  theme: "interference",
+  concept:
+    "Na **interferência**, uma peça fica no caminho entre uma peça dele e quem a defende de longe. Pode ser uma peça sua que entra na linha, ou uma dele que você obriga a entrar.",
+  board: { fen: "2r4r/4kpp1/1N2p3/4P3/8/8/5PPP/2RR2K1 w - - 0 1" },
+  conceptSteps: [
+    "A torre de `h8` defende a de `c8` pela última fileira.",
+    "A torre dá xeque em `d7`. O cavalo a protege, e o rei só pode ir para `e8` ou `f8`.",
+    "Nas duas casas, o rei fica no caminho da torre de `h8`. A torre de `c8` fica sem defesa: capture, com mate.",
+  ],
+  conceptDemo: [
+    { arrows: [{ from: "h8", to: "c8", tone: "hint" }], marks: { c8: "focus" } },
+    { moves: ["d1d7"], area: ["e8", "f8"] },
+    { moves: ["e7e8", "c1c8"] },
+  ],
+  tipTitle: "Como montar",
+  tip: "Quanto mais longe está o defensor, mais casas há no caminho para cortar.",
+  steps: [
+    "Ache uma peça dele defendida por outra que está longe, na mesma linha.",
+    "Procure uma casa nesse caminho onde uma peça possa entrar com ameaça, sua ou dele.",
+    "Com o caminho fechado, capture a peça que ficou sem defesa.",
+  ],
+  methodDemo: [
+    { marks: { c8: "focus", h8: "soft" }, area: ["d8", "e8", "f8", "g8"] },
+    { moves: ["d1d7", "e7f8"] },
+    { moves: ["c1c8"] },
+  ],
+  lookFor: "uma interferência",
+  hint: "Procure uma casa entre uma peça dele e quem a defende de longe.",
+  success: "O caminho da defesa ficou fechado.",
+});
+
+// A real game (Lichess puzzle 04YLh, CC0): 28.Qxd5+ cxd5 29.Rf8#.
+export const lessonLiberacao = tacticLesson({
+  id: "m8-l13",
+  title: "Liberação",
+  summary: "Tire do caminho uma peça sua que atrapalha outra.",
+  theme: "clearance",
+  concept:
+    "Às vezes o que atrapalha um golpe é uma peça sua, parada na casa ou na linha de que outra peça precisa. Na **liberação**, você tira essa peça do caminho com um lance que ele é obrigado a responder.",
+  board: { fen: "6k1/p6p/2p3pB/3q4/3b4/P4QP1/1r5P/5R1K w - - 0 28", lastMove: ["e6", "d5"] },
+  conceptSteps: [
+    "A torre quer ir para `f8`: com o bispo vigiando `g7`, seria mate. Mas a sua dama está no caminho.",
+    "Tire a dama dali com xeque: ela captura a dama dele em `d5`. O peão captura de volta.",
+    "A coluna está livre. A torre vai a `f8`: mate.",
+  ],
+  conceptDemo: [
+    { arrows: [{ from: "f1", to: "f8", tone: "hint" }], marks: { f3: "focus" } },
+    { moves: ["f3d5", "c6d5"] },
+    { moves: ["f1f8"] },
+  ],
+  tipTitle: "Como achar",
+  tip: "Antes de achar que o golpe não existe, veja se uma peça sua está no caminho.",
+  steps: [
+    "Ache uma casa ou uma linha que uma peça sua quer usar.",
+    "Veja se outra peça sua está no caminho.",
+    "Tire essa peça com um lance que ele tem que responder, como um xeque ou uma captura. Depois, use o caminho livre.",
+  ],
+  methodDemo: [
+    { marks: { f8: "hint", f3: "focus" }, area: ["f2", "f3", "f4", "f5", "f6", "f7", "f8"] },
+    { moves: ["f3d5", "c6d5"], area: ["f2", "f3", "f4", "f5", "f6", "f7", "f8"] },
+    { moves: ["f1f8"] },
+  ],
+  lookFor: "uma liberação",
+  hint: "Uma peça sua está no caminho de outra. Tire ela com um lance que ele tem que responder.",
+  success: "Com o caminho livre, o golpe entrou.",
+});
