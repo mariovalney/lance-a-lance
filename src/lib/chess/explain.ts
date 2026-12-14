@@ -199,7 +199,7 @@ export function explainOnly(game: Game, ply: number): string | null {
   } catch {
     return null;
   }
-  return `Qualquer outro seria ${drop >= 0.3 ? "um erro grave" : "um erro"}. O melhor deles era ${named}.`;
+  return `Até a melhor alternativa, ${named}, seria ${drop >= 0.3 ? "um erro grave" : "um erro"}.`;
 }
 
 /** "no lance seguinte", "em 3 lances". */

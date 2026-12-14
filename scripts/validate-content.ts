@@ -357,14 +357,14 @@ if (!process.env.ONLY || process.env.ONLY === "analise") {
         game: game(["e2e4", "e7e5", "g1f3"], [...start, withAlt(cp(30, ["g1f3"]), { cp: -200, best: "d1h5" }), cp(30, ["b8c6"])]),
         ply: 3,
         mark: "only",
-        sentence: "Qualquer outro seria um erro grave. O melhor deles era Qh5 (dama para h5).",
+        sentence: "Até a melhor alternativa, Qh5 (dama para h5), seria um erro grave.",
       },
       {
         name: "lance único, o outro seria um erro",
         game: game(["e2e4", "e7e5", "g1f3"], [...start, withAlt(cp(30, ["g1f3"]), { cp: -100, best: "d1h5" }), cp(30, ["b8c6"])]),
         ply: 3,
         mark: "only",
-        sentence: "Qualquer outro seria um erro. O melhor deles era Qh5 (dama para h5).",
+        sentence: "Até a melhor alternativa, Qh5 (dama para h5), seria um erro.",
       },
       {
         name: "alternativa só um pouco pior",

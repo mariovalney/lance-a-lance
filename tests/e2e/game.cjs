@@ -263,12 +263,12 @@ const { chromium } = require("playwright");
     await p.getByRole("button", { name: "Início da partida" }).click();
     await p.getByRole("button", { name: "Próximo lance" }).click();
     const said = (await p.locator("p", { hasText: "Lance único." }).first().textContent().catch(() => "")) ?? "";
-    check(/^Lance único\. Qualquer outro seria um erro grave\. O melhor deles era N[fc]3 \(cavalo para [fc]3\)\. Ver lances$/.test(said), `with the best of the others named under the board (${said})`);
+    check(/^Lance único\. Até a melhor alternativa, N[fc]3 \(cavalo para [fc]3\), seria um erro grave\. Ver lances$/.test(said), `with the best of the others named under the board (${said})`);
     await p.screenshot({ path: `${OUT}/game-only-move.png` });
     await p.getByRole("button", { name: "Copiar PGN" }).click();
     await copied();
     const withOnly = await p.evaluate(() => navigator.clipboard.readText());
-    check(/\$1\s+\{\s+Lance\s+único\.\s+Qualquer\s+outro\s+seria\s+um\s+erro\s+grave\./.test(withOnly), `and in the PGN as $1 (${withOnly.split("\n\n")[1]?.slice(0, 120)})`);
+    check(/\$1\s+\{\s+Lance\s+único\.\s+Até\s+a\s+melhor\s+alternativa,\s+N[fc]3\s+\(cavalo\s+para\s+[fc]3\),\s+seria\s+um\s+erro\s+grave\./.test(withOnly), `and in the PGN as $1 (${withOnly.split("\n\n")[1]?.slice(0, 120)})`);
   }
 
   await p.getByRole("button", { name: "Fechar" }).click();
