@@ -19,10 +19,12 @@ export type {
 import type { Game as SavedGame, ProgressView } from "@shared/types";
 
 /**
- * A game as the server keeps it, or one played with no connection: that one
- * (`offline`) lives on this device only, is never saved and never rated.
+ * A game as the server keeps it, or one that lives on this device only, is
+ * never saved and never rated: one played with no connection (`offline`), or
+ * one from a position set up on the board (`setup`, its FEN, where the moves
+ * start).
  */
-export type Game = SavedGame & { offline?: true };
+export type Game = SavedGame & { offline?: true; setup?: string };
 
 /** Everything the app shows about the signed-in person's progress. */
 export type ProgressState = Omit<ProgressView, "games"> & {

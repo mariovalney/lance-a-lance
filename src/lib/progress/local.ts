@@ -4,12 +4,14 @@ import { endOf, replay } from "@shared/games";
 import type { Game, ProgressState } from "@/lib/progress/types";
 
 /**
- * Games with no connection. The engine runs in the browser, so a game against
- * the computer needs nothing from the server; one started while it cannot be
- * reached is played on this device only and never rated. The open one is kept
- * on the device, so closing the app does not lose it; nothing else is.
+ * Games that live on this device only. The engine runs in the browser, so a
+ * game against the computer needs nothing from the server: one started while
+ * it cannot be reached (`offline`), and one from a position set up on the
+ * board (`setup`), are played here and never rated. The open one is kept on
+ * the device, so closing the app does not lose it; nothing else is.
  */
 
+// The name predates games set up on the board; kept so a game stored then still resumes.
 const KEY = "lance-a-lance:offline-game:v1";
 
 /** What the progress reads as while the server cannot be reached: nothing of the account's. */
@@ -22,10 +24,13 @@ export const OFFLINE_PROGRESS: ProgressState = {
   games: { rating: START_RATING, played: 0, wins: 0, draws: 0, losses: 0, current: null },
 };
 
-export function startOfflineGame(input: GameStartInput): Game {
+export const isLocalGame = (game: Game | null | undefined): boolean => Boolean(game && (game.offline || game.setup));
+
+/** A game for this device: from `setup` when given, else with no connection. */
+export function startLocalGame(input: GameStartInput, setup?: string): Game {
   return {
     // Only told apart from the other games on this screen; never sent anywhere.
-    id: `offline-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`,
+    id: `local-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`,
     level: input.level,
     player: input.player,
     assisted: input.assisted,
@@ -40,12 +45,12 @@ export function startOfflineGame(input: GameStartInput): Game {
     finishedAt: null,
     analysis: null,
     undos: 0,
-    offline: true,
+    ...(setup ? { setup } : { offline: true as const }),
   };
 }
 
-/** The game played with no connection that is still open on this device, if any. */
-export function storedOfflineGame(): Game | null {
+/** The game still open on this device, if any. */
+export function storedLocalGame(): Game | null {
   let raw: string | null = null;
   try {
     raw = localStorage.getItem(KEY);
@@ -55,16 +60,17 @@ export function storedOfflineGame(): Game | null {
   if (!raw) return null;
   try {
     const game = JSON.parse(raw) as Game;
-    const chess = game?.offline === true && typeof game.id === "string" && Array.isArray(game.moves) ? replay(game.moves) : null;
+    const valid = isLocalGame(game) && typeof game.id === "string" && Array.isArray(game.moves) && (game.setup === undefined || typeof game.setup === "string");
+    const chess = valid ? replay(game.moves, game.setup) : null;
     if (chess && !endOf(chess, game.player)) return game;
   } catch {
     /* unreadable: dropped below */
   }
-  forgetOfflineGame();
+  forgetLocalGame();
   return null;
 }
 
-export function storeOfflineGame(game: Game): void {
+export function storeLocalGame(game: Game): void {
   try {
     localStorage.setItem(KEY, JSON.stringify(game));
   } catch {
@@ -72,7 +78,7 @@ export function storeOfflineGame(game: Game): void {
   }
 }
 
-export function forgetOfflineGame(): void {
+export function forgetLocalGame(): void {
   try {
     localStorage.removeItem(KEY);
   } catch {
@@ -84,14 +90,14 @@ export function forgetOfflineGame(): void {
  * The progress with the device's open game as its open game, whatever the
  * server says: it can only end here, and the server's shows once it does.
  */
-export function withOfflineGame(progress: ProgressState): ProgressState {
-  const game = storedOfflineGame();
+export function withLocalGame(progress: ProgressState): ProgressState {
+  const game = storedLocalGame();
   return game ? { ...progress, games: { ...progress.games, current: game } } : progress;
 }
 
-/** Ends a game played with no connection the way the server ends a saved one: the board first, then a resignation. */
-export function finishOfflineGame(game: Game, moves: string[], resigned: boolean): Game {
-  const end = endOf(replay(moves)!, game.player) ?? (resigned ? { outcome: "loss" as const, reason: "resigned" as const } : null);
+/** Ends a game played on this device the way the server ends a saved one: the board first, then a resignation. */
+export function finishLocalGame(game: Game, moves: string[], resigned: boolean): Game {
+  const end = endOf(replay(moves, game.setup)!, game.player) ?? (resigned ? { outcome: "loss" as const, reason: "resigned" as const } : null);
   if (!end) throw new Error("the game is not over");
   return { ...game, moves, outcome: end.outcome, reason: end.reason, finishedAt: new Date().toISOString() };
 }

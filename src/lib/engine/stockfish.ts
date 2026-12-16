@@ -69,13 +69,13 @@ export class Engine {
   }
 
   /**
-   * The engine's move after these moves from the initial position, in UCI
-   * (`e2e4`, `e7e8q`). The whole line goes over, not just the position, so the
+   * The engine's move after these moves from the initial position (or from
+   * `from`, a position set up on the board), in UCI (`e2e4`, `e7e8q`). The whole line goes over, not just the position, so the
    * engine sees repetitions too.
    */
-  bestMove(moves: string[], level: BotLevel | null): Promise<string> {
+  bestMove(moves: string[], level: BotLevel | null, from?: string): Promise<string> {
     const go = !level ? `go movetime ${HINT_TIME_MS}` : level.elo ? `go movetime ${BOT_MOVE_TIME_MS}` : `go depth ${level.depth ?? 1}`;
-    return this.queue(moves, go).then((r) => r.best);
+    return this.queue(moves, go, from).then((r) => r.best);
   }
 
   /**
@@ -83,24 +83,25 @@ export class Engine {
    * `ms`, from the side to move: centipawns or a mate in so many moves
    * (negative when the side to move gets mated), and its best move there.
    * `only` limits the search to those moves (UCI `searchmoves`): the best of
-   * the others, when the best move is left out.
+   * the others, when the best move is left out. The moves start from `from`
+   * when the game was set up on the board.
    */
-  evaluate(moves: string[], ms: number, only?: string[]): Promise<{ score: { cp: number } | { mate: number }; best: string; pv: string[] }> {
-    return this.queue(moves, `go movetime ${ms}${only?.length ? ` searchmoves ${only.join(" ")}` : ""}`).then((r) => {
+  evaluate(moves: string[], ms: number, only?: string[], from?: string): Promise<{ score: { cp: number } | { mate: number }; best: string; pv: string[] }> {
+    return this.queue(moves, `go movetime ${ms}${only?.length ? ` searchmoves ${only.join(" ")}` : ""}`, from).then((r) => {
       if (!r.score) throw new Error("no score");
       return { score: r.score, best: r.best, pv: r.pv };
     });
   }
 
-  private queue(moves: string[], go: string) {
+  private queue(moves: string[], go: string, from?: string) {
     // A newer question makes the one still being searched moot: cut it short.
     if (this.searching) this.send("stop");
-    const run = this.chain.then(() => this.search(moves, go));
+    const run = this.chain.then(() => this.search(moves, go, from));
     this.chain = run.catch(() => undefined);
     return run;
   }
 
-  private async search(moves: string[], go: string): Promise<{ best: string; score: { cp: number } | { mate: number } | null; pv: string[] }> {
+  private async search(moves: string[], go: string, from?: string): Promise<{ best: string; score: { cp: number } | { mate: number } | null; pv: string[] }> {
     this.searching = true;
     let score: { cp: number } | { mate: number } | null = null;
     let pv: string[] = [];
@@ -114,7 +115,8 @@ export class Engine {
     };
     try {
       const done = this.waitFor((l) => l.startsWith("bestmove"));
-      this.send(moves.length ? `position startpos moves ${moves.join(" ")}` : "position startpos");
+      const position = from ? `position fen ${from}` : "position startpos";
+      this.send(moves.length ? `${position} moves ${moves.join(" ")}` : position);
       this.send(go);
       return { best: (await done).split(" ")[1], score, pv };
     } finally {
@@ -130,10 +132,10 @@ export class Engine {
 }
 
 /** The computer's move: now and then a random one on the weak levels, the engine's otherwise. */
-export async function botMove(engine: Engine, fen: string, moves: string[], level: BotLevel): Promise<string> {
+export async function botMove(engine: Engine, fen: string, moves: string[], level: BotLevel, from?: string): Promise<string> {
   if (level.randomMove > 0 && Math.random() < level.randomMove) {
     const legal = legalMoves(fen);
     if (legal.length) return uciOf(pick(legal));
   }
-  return engine.bestMove(moves, level);
+  return engine.bestMove(moves, level, from);
 }

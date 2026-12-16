@@ -1,6 +1,6 @@
-import { memo, useMemo, useState, type CSSProperties, type FC } from "react";
+import { memo, useMemo, useState, type CSSProperties, type FC, type ReactNode } from "react";
 import { Check, Star } from "lucide-react";
-import { Chessboard, type ChessboardOptions } from "react-chessboard";
+import { Chessboard, ChessboardProvider, type ChessboardOptions } from "react-chessboard";
 import type { ArrowTone, BoardSpec, MarkKind } from "@/content/types";
 import { EMPTY_FEN, FILES, RANKS, type Square } from "@/lib/chess/squares";
 import { useSettings } from "@/lib/settings";
@@ -60,6 +60,10 @@ export interface BoardInteraction {
   onDragStart?: (square: Square) => void;
   /** Return true to accept the drop. */
   onDrop?: (from: Square, to: Square) => boolean;
+  /** A piece dragged off the board. */
+  onDropOff?: (from: Square) => void;
+  /** A piece from beside the board (a `SparePiece` among the children, "wQ") dropped on a square. */
+  onSpareDrop?: (piece: string, to: Square) => boolean;
 }
 
 export interface BoardProps {
@@ -77,9 +81,11 @@ export interface BoardProps {
    * the middle with the same space on each side.
    */
   balanceCoords?: boolean;
+  /** Under the board and inside its drag and drop, so a `SparePiece` here can be dragged onto it. */
+  children?: ReactNode;
 }
 
-const BoardImpl: FC<BoardProps> = ({ spec, overlay, onSquareTap, interaction, className, ariaLabel, balanceCoords = false }) => {
+const BoardImpl: FC<BoardProps> = ({ spec, overlay, onSquareTap, interaction, className, ariaLabel, balanceCoords = false, children }) => {
   // Kept in state rather than a ref so it can be read during render. Not
   // `useId`, because React ids contain colons and this one reaches the DOM.
   const [boardId] = useState(() => `board${++boardCounter}`);
@@ -116,10 +122,21 @@ const BoardImpl: FC<BoardProps> = ({ spec, overlay, onSquareTap, interaction, cl
     showNotation: coordinates && !outside,
     allowDragging: Boolean(interaction?.onDrop),
     dragActivationDistance: 6,
-    canDragPiece: interaction?.canDrag ? ({ square }) => Boolean(square && interaction.canDrag!(square as Square)) : undefined,
+    canDragPiece:
+      interaction?.canDrag || interaction?.onSpareDrop
+        ? ({ square, isSparePiece }) =>
+            isSparePiece ? Boolean(interaction.onSpareDrop) : Boolean(square && (interaction.canDrag?.(square as Square) ?? true))
+        : undefined,
     onPieceDrag: interaction?.onDragStart ? ({ square }) => square && interaction.onDragStart!(square as Square) : undefined,
     onPieceDrop: interaction?.onDrop
-      ? ({ sourceSquare, targetSquare }) => (targetSquare ? interaction.onDrop!(sourceSquare as Square, targetSquare as Square) : false)
+      ? ({ piece, sourceSquare, targetSquare }) => {
+          if (piece.isSparePiece) return Boolean(targetSquare && interaction.onSpareDrop?.(piece.pieceType, targetSquare as Square));
+          if (!targetSquare) {
+            interaction.onDropOff?.(sourceSquare as Square);
+            return false;
+          }
+          return interaction.onDrop!(sourceSquare as Square, targetSquare as Square);
+        }
       : undefined,
     allowDrawingArrows: false,
     showAnimations: true,
@@ -243,7 +260,7 @@ const BoardImpl: FC<BoardProps> = ({ spec, overlay, onSquareTap, interaction, cl
               </span>
             ))}
           </div>
-          <Chessboard options={options} />
+          <Chessboard />
           {balanced && <div />}
           <div />
           <div className="flex" aria-hidden>
@@ -255,11 +272,16 @@ const BoardImpl: FC<BoardProps> = ({ spec, overlay, onSquareTap, interaction, cl
           </div>
         </div>
       ) : (
-        <Chessboard options={options} />
+        <Chessboard />
       )}
     </div>
   );
-  return balanced ? <div className="-mx-2">{board}</div> : board;
+  return (
+    <ChessboardProvider options={options}>
+      {balanced ? <div className="-mx-2">{board}</div> : board}
+      {children}
+    </ChessboardProvider>
+  );
 };
 
 export const Board = memo(BoardImpl);

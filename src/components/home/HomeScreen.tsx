@@ -10,9 +10,9 @@ export const HomeScreen: FC = () => (
   <div className="mx-auto flex w-full max-w-[30rem] flex-col gap-4 px-4 pb-10">
     <StatsHeader />
     <div className="flex flex-col gap-3">
-      <PuzzleCard onOpen={() => navigate(paths.trainer)} />
-      <GameCard onOpen={() => navigate(paths.game)} />
       <LearnCard onOpen={() => navigate(paths.learn)} />
+      <GameCard onOpen={() => navigate(paths.game)} />
+      <PuzzleCard onOpen={() => navigate(paths.trainer)} />
       <FriendlyCard onOpen={() => navigate(paths.friendly)} />
     </div>
 

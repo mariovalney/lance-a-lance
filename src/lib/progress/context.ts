@@ -13,7 +13,8 @@ export interface ProgressContextValue {
   /** Newest first. */
   loadPuzzlePage: (page: number, size: number) => Promise<Page<PuzzleAttempt>>;
   games: {
-    start: (input: GameStartInput) => Promise<Game>;
+    /** With `setup` (a FEN), from that position, on this device only. */
+    start: (input: GameStartInput & { setup?: string }) => Promise<Game>;
     /** Saves the moves so far; the latest call wins. `undos` is the game's count as this copy knows it. */
     saveMoves: (id: string, moves: string[], undos: number) => void;
     /** The server reads the result off the final position; `resigned` is the only thing it takes as given. */

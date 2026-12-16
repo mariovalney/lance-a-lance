@@ -10,6 +10,8 @@ import type { BotLevel } from "@shared/games";
 export function useGameEngines() {
   const opponent = useRef<{ engine: Engine; level: BotLevel } | null>(null);
   const helper = useRef<Engine | null>(null);
+  // Where the game's moves start: a position set up on the board, or the initial one.
+  const from = useRef<string | undefined>(undefined);
 
   const dispose = useCallback(() => {
     opponent.current?.engine.dispose();
@@ -21,8 +23,9 @@ export function useGameEngines() {
   useEffect(() => dispose, [dispose]);
 
   const load = useCallback(
-    async (level: BotLevel, assisted: boolean) => {
+    async (level: BotLevel, assisted: boolean, setup?: string) => {
       dispose();
+      from.current = setup;
       const engine = new Engine();
       opponent.current = { engine, level };
       helper.current = assisted ? new Engine() : null;
@@ -35,14 +38,14 @@ export function useGameEngines() {
   const reply = useCallback(async (fen: string, moves: string[]) => {
     const o = opponent.current;
     if (!o) throw new Error("no engine loaded");
-    return botMove(o.engine, fen, moves, o.level);
+    return botMove(o.engine, fen, moves, o.level, from.current);
   }, []);
 
   /**
    * The best move for whoever is to play after `moves`, with the line behind it
    * and its score from that side, or null without a helper.
    */
-  const best = useCallback(async (moves: string[]) => (helper.current ? helper.current.evaluate(moves, HINT_TIME_MS) : null), []);
+  const best = useCallback(async (moves: string[]) => (helper.current ? helper.current.evaluate(moves, HINT_TIME_MS, undefined, from.current) : null), []);
 
   return useMemo(() => ({ load, reply, best }), [load, reply, best]);
 }

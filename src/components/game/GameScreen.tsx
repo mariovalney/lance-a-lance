@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FC } from "react";
 import { Chess } from "chess.js";
-import { Flag, Loader2, Sparkles } from "lucide-react";
+import { Flag, Loader2, RotateCcw, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -30,10 +30,17 @@ import { materialFor } from "@shared/material";
 import { explainBest } from "@/lib/chess/explain";
 import { AssistedSwitch, GameHeader, GameTitle, LevelPicker, MoveList } from "@/components/game/parts";
 import { REASON, TITLE } from "@/components/game/text";
+import { SetupBoard } from "@/components/game/SetupBoard";
+import { isLocalGame } from "@/lib/progress/local";
+import { placementOf, setupFen, setupProblem, type Placement } from "@/lib/chess/setup";
+import { START_FEN } from "@/lib/chess/squares";
 
 type Side = "w" | "b" | "random";
-/** `saving` covers starting, finishing and calling off: the server has to answer first. */
-type Phase = "setup" | "loading" | "playing" | "saving" | "over" | "failed";
+/**
+ * `saving` covers starting, finishing and calling off: the server has to
+ * answer first. `build` is a position being set up on the board.
+ */
+type Phase = "setup" | "build" | "loading" | "playing" | "saving" | "over" | "failed";
 type Failure = "start" | "engine" | "finish" | "calloff";
 
 /** The engine's suggestion in an assisted game. */
@@ -68,9 +75,9 @@ function sideToPlay(side: Side): Color {
 
 const levelOf = (rating: number): BotLevel => levelByRating(rating) ?? levelNear(rating);
 
-/** What the board and the move list show for a game after some of its moves. */
-function boardAt(moves: string[]) {
-  const chess = replay(moves) ?? new Chess();
+/** What the board and the move list show for a game after some of its moves, from `setup` if it was set up. */
+function boardAt(moves: string[], setup?: string) {
+  const chess = replay(moves, setup) ?? new Chess(setup);
   const history = chess.history({ verbose: true });
   const last = history[history.length - 1];
   return {
@@ -79,6 +86,12 @@ function boardAt(moves: string[]) {
     sans: history.map((m) => m.san),
     lastMove: last ? ([last.from, last.to] as [Square, Square]) : null,
   };
+}
+
+/** The moves the player has made in a game set up on the board, where either side may move first. */
+function playerMoves(game: Game): number {
+  const n = game.moves.length;
+  return turnOf(game.setup ?? START_FEN) === game.player ? Math.ceil(n / 2) : Math.floor(n / 2);
 }
 
 /** A game against the computer at `/partida`: the one in progress, or the setup for a new one. */
@@ -95,7 +108,9 @@ export const GameScreen: FC = () => {
   const [phase, setPhase] = useState<Phase>(initial ? "loading" : "setup");
   const [failure, setFailure] = useState<Failure | null>(null);
   const [game, setGame] = useState<Game | null>(initial);
-  const [board, setBoard] = useState(() => boardAt(initial?.moves ?? []));
+  const [board, setBoard] = useState(() => boardAt(initial?.moves ?? [], initial?.setup));
+  const [placement, setPlacement] = useState<Placement>(() => placementOf(START_FEN));
+  const [firstTurn, setFirstTurn] = useState<Color>("w");
   const [thinking, setThinking] = useState(false);
   const [illegal, setIllegal] = useState(false);
   const [hint, setHint] = useState<Hint | null>(null);
@@ -113,7 +128,7 @@ export const GameScreen: FC = () => {
   /** Shows a game that has ended, here or elsewhere. */
   const ended = useCallback((done: Game) => {
     gameId.current++;
-    const b = boardAt(done.moves);
+    const b = boardAt(done.moves, done.setup);
     chess.current = b.chess;
     current.current = null;
     setGame(done);
@@ -154,7 +169,7 @@ export const GameScreen: FC = () => {
       const next = { ...g, moves: [...g.moves, uciOf(move)] };
       current.current = next;
       setGame(next);
-      setBoard({ ...boardAt(next.moves), chess: chess.current });
+      setBoard({ ...boardAt(next.moves, next.setup), chess: chess.current });
       playSound(moveSound(move));
       if (endOf(chess.current, g.player)) {
         void finish(false);
@@ -211,7 +226,7 @@ export const GameScreen: FC = () => {
     async (g: Game) => {
       const id = ++gameId.current;
       try {
-        await engines.load(levelOf(g.level), g.assisted);
+        await engines.load(levelOf(g.level), g.assisted, g.setup);
       } catch {
         if (id !== gameId.current) return;
         setFailure("engine");
@@ -233,7 +248,7 @@ export const GameScreen: FC = () => {
 
   /** Puts a game on the board and loads its engines. */
   const show = (g: Game) => {
-    const b = boardAt(g.moves);
+    const b = boardAt(g.moves, g.setup);
     chess.current = b.chess;
     current.current = g;
     setGame(g);
@@ -245,16 +260,27 @@ export const GameScreen: FC = () => {
     void boot(g);
   };
 
-  const start = async () => {
+  const start = async (setup?: string) => {
     updateSettings({ gameLevel: level.rating, gameSide: side, gameAssisted: assisted });
     setFailure(null);
     setPhase("saving");
     try {
-      show(await games.start({ level: level.rating, player: sideToPlay(side), assisted }));
+      show(await games.start({ level: level.rating, player: sideToPlay(side), assisted, setup }));
     } catch {
       setFailure("start");
       setPhase("failed");
     }
+  };
+
+  /** A game set up on the board starts again from where it was set up, with the same side and level. */
+  const restart = async () => {
+    setConfirmResign(false);
+    const g = current.current ?? game;
+    if (!g?.setup) return;
+    gameId.current++;
+    setThinking(false);
+    if (current.current) await games.callOff(current.current.id);
+    show(await games.start({ level: g.level, player: g.player, assisted: g.assisted, setup: g.setup }));
   };
 
   /**
@@ -265,8 +291,8 @@ export const GameScreen: FC = () => {
    */
   const follow = async (open: Game | null) => {
     const local = current.current;
-    // A game played with no connection exists here only.
-    if (local?.offline) return;
+    // A game played on this device exists here only.
+    if (isLocalGame(local)) return;
     if (local && (phase === "playing" || phase === "failed")) {
       if (open?.id === local.id) {
         if (open.undos !== local.undos || !continues(open.moves, local.moves)) show(open);
@@ -329,8 +355,8 @@ export const GameScreen: FC = () => {
     if (!g) return;
     gameId.current++;
     setThinking(false);
-    if (g.moves.length - startPly(g) >= RATED_AFTER) return finish(true);
-    // Nothing to keep yet: the game is called off and leaves no trace.
+    if (!g.setup && g.moves.length - startPly(g) >= RATED_AFTER) return finish(true);
+    // Nothing to keep yet, or ever for a game set up on the board: the game is called off and leaves no trace.
     setPhase("saving");
     try {
       await games.callOff(g.id);
@@ -354,8 +380,10 @@ export const GameScreen: FC = () => {
   const player: Color = game?.player ?? "w";
   const turn = turnOf(board.fen);
   const legal = phase === "playing" && !thinking && turn === player ? legalMoves(board.fen).map(uciOf) : [];
-  const rated = game && !game.offline ? isRatedGame({ assisted: game.assisted, study: game.study !== null }, game.moves.length) : false;
-  const headerGame = phase === "setup" ? null : game;
+  const rated = game && !isLocalGame(game) ? isRatedGame({ assisted: game.assisted, study: game.study !== null }, game.moves.length) : false;
+  const headerGame = phase === "setup" || phase === "build" ? null : game;
+  const built = phase === "build" || Boolean(headerGame?.setup);
+  const problem = phase === "build" ? setupProblem(placement, firstTurn) : null;
 
   let footer;
   if (phase === "setup") {
@@ -365,6 +393,21 @@ export const GameScreen: FC = () => {
         message={offline ? "Sem conexão, a partida não fica salva e não vale rating." : undefined}
         actionLabel="Começar"
         onAction={() => void start()}
+        extra={
+          <Button variant="outline" className="h-12 w-full rounded-xl bg-card text-base font-bold shadow-none" onClick={() => setPhase("build")}>
+            Montar partida
+          </Button>
+        }
+      />
+    );
+  } else if (phase === "build") {
+    footer = (
+      <FeedbackBar
+        tone="neutral"
+        message={problem ?? undefined}
+        actionLabel="Iniciar"
+        actionDisabled={problem !== null}
+        onAction={() => void start(setupFen(placement, firstTurn))}
       />
     );
   } else if (phase === "loading" || phase === "saving") {
@@ -381,9 +424,11 @@ export const GameScreen: FC = () => {
   } else if (phase === "failed" && failure) {
     footer = <FeedbackBar tone="wrong" title={FAILURE[failure]} message="Confira a conexão." actionLabel="Tentar de novo" onAction={retry} />;
   } else if (phase === "over" && game?.outcome && game.reason) {
-    const unrated = game.offline
-      ? " Partida sem conexão não vale rating."
-      : game.study
+    const unrated = game.setup
+      ? " Partida montada não vale rating."
+      : game.offline
+        ? " Partida sem conexão não vale rating."
+        : game.study
         ? " Partida de estudo não vale rating."
         : game.assisted
           ? " Partida assistida não vale rating."
@@ -396,8 +441,16 @@ export const GameScreen: FC = () => {
         actionLabel="Nova partida"
         onAction={() => setPhase("setup")}
         extra={
-          // Not saved anywhere, so there is nothing to analyse.
-          !game.offline && (
+          // A game played on this device is not saved anywhere, so there is nothing to analyse.
+          game.setup ? (
+            <button
+              type="button"
+              onClick={() => void restart()}
+              className="inline-flex items-center gap-1.5 self-start text-sm font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+            >
+              <RotateCcw className="h-4 w-4" aria-hidden /> Reiniciar
+            </button>
+          ) : game.offline ? null : (
             <button
               type="button"
               onClick={() => navigate(paths.gameReview(game.id), { state: { analyse: true } })}
@@ -419,7 +472,7 @@ export const GameScreen: FC = () => {
         extra={
           <button
             type="button"
-            onClick={() => (rated ? setConfirmResign(true) : void resign())}
+            onClick={() => (rated || game?.setup ? setConfirmResign(true) : void resign())}
             className="inline-flex items-center gap-1.5 self-start text-sm font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
           >
             <Flag className="h-4 w-4" aria-hidden /> Abandonar
@@ -432,11 +485,14 @@ export const GameScreen: FC = () => {
   return (
     <div className="flex h-full flex-col bg-background">
       <GameHeader
-        onBack={() => goBack(paths.home)}
-        backLabel="Voltar ao início"
+        onBack={() => (phase === "build" ? setPhase("setup") : goBack(paths.home))}
+        backLabel={phase === "build" ? "Voltar às opções da partida" : "Voltar ao início"}
+        title={phase === "build" ? "Montar partida" : undefined}
         subtitle={
           headerGame ? (
             <GameTitle game={headerGame} />
+          ) : phase === "build" ? (
+            <GameTitle game={{ level: level.rating, study: null, assisted }} />
           ) : offline ? (
             "Sem conexão"
           ) : (
@@ -448,8 +504,8 @@ export const GameScreen: FC = () => {
         delta={lastDelta}
         version={finished}
         history={phase === "setup" && !offline}
-        rating={!offline}
-        material={phase === "setup" ? null : materialFor(board.fen, player)}
+        rating={!offline && !built}
+        material={phase === "setup" || phase === "build" ? null : materialFor(board.fen, player)}
       />
 
       <main
@@ -462,6 +518,8 @@ export const GameScreen: FC = () => {
           moves: board.sans.length,
           assisted: Boolean(game?.assisted),
           offline: Boolean(game?.offline),
+          setup: phase === "build" ? setupFen(placement, firstTurn) : (headerGame?.setup ?? null),
+          problem,
           study: game?.study?.ply ?? null,
           hint: hint ? `${hint.from}${hint.to}` : null,
           ply: null,
@@ -469,9 +527,11 @@ export const GameScreen: FC = () => {
       >
         {/* In a game the screen holds still: the board keeps its place and
             only the move list scrolls, in whatever height is left. */}
-        <div className={cn("mx-auto flex w-full max-w-[30rem] flex-col gap-4 px-4 pt-3", phase === "setup" ? "pb-6" : "min-h-0 flex-1 pb-4")}>
+        <div className={cn("mx-auto flex w-full max-w-[30rem] flex-col gap-4 px-4 pt-3", phase === "setup" || phase === "build" ? "pb-6" : "min-h-0 flex-1 pb-4")}>
           {phase === "setup" ? (
             <GameSetup level={level} onLevel={setLevel} side={side} onSide={setSide} assisted={assisted} onAssisted={setAssisted} />
+          ) : phase === "build" ? (
+            <SetupBoard placement={placement} onPlacement={setPlacement} turn={firstTurn} onTurn={setFirstTurn} orientation={side === "b" ? "black" : "white"} />
           ) : (
             <>
               <MoveBoard
@@ -484,7 +544,13 @@ export const GameScreen: FC = () => {
                 onMove={onMove}
                 onIllegal={() => setIllegal(true)}
               />
-              <MoveList sans={board.sans} current={board.sans.length} start={game ? startPly(game) : 0} startLabel="Início do estudo" />
+              <MoveList
+                sans={board.sans}
+                current={board.sans.length}
+                start={game ? startPly(game) : 0}
+                startLabel="Início do estudo"
+                blackFirst={game?.setup !== undefined && turnOf(game.setup) === "b"}
+              />
             </>
           )}
         </div>
@@ -496,12 +562,17 @@ export const GameScreen: FC = () => {
         <DialogContent className="max-w-[22rem] rounded-2xl">
           <DialogHeader>
             <DialogTitle className="font-display">Abandonar a partida?</DialogTitle>
-            <DialogDescription>Conta como derrota no rating.</DialogDescription>
+            <DialogDescription>{game?.setup ? "A posição montada não fica salva." : "Conta como derrota no rating."}</DialogDescription>
           </DialogHeader>
           <DialogFooter className="flex-col gap-2 sm:flex-col sm:space-x-0">
             <Button className="h-11 w-full rounded-xl font-bold" onClick={() => setConfirmResign(false)}>
               Continuar jogando
             </Button>
+            {game?.setup && playerMoves(game) > 0 && (
+              <Button variant="outline" className="h-11 w-full rounded-xl font-bold" onClick={() => void restart()}>
+                <RotateCcw aria-hidden /> Reiniciar
+              </Button>
+            )}
             <Button variant="ghost" className="h-11 w-full rounded-xl text-danger hover:text-danger" onClick={() => void resign()}>
               Abandonar
             </Button>

@@ -14,10 +14,11 @@ import { cn, deltaTone, formatDelta } from "@/lib/utils";
 /** What the game screen, the review and the history share. */
 
 /** "Computador 800 · assistida", "Computador 800 · estudo" */
-export const GameTitle: FC<{ game: Game }> = ({ game }) => (
+export const GameTitle: FC<{ game: Pick<Game, "level" | "study" | "assisted" | "offline" | "setup"> }> = ({ game }) => (
   <>
     Computador <span className="font-mono tabular">{game.level}</span>
     {game.study ? (game.assisted ? " · estudo assistido" : " · estudo") : game.assisted ? " · assistida" : ""}
+    {game.setup !== undefined && " · posição montada"}
     {game.offline && " · sem conexão"}
   </>
 );
@@ -117,7 +118,9 @@ export const MoveList: FC<{
   start?: number;
   /** What the start's mark says. */
   startLabel?: ReactNode;
-}> = ({ sans, current, onPick, mark, start = 0, startLabel }) => {
+  /** The first move is Black's, as in a game set up on the board. */
+  blackFirst?: boolean;
+}> = ({ sans, current, onPick, mark, start = 0, startLabel, blackFirst = false }) => {
   const list = useRef<HTMLOListElement>(null);
 
   // Keeps the current move in view by scrolling the list alone, never the
@@ -143,9 +146,9 @@ export const MoveList: FC<{
   const rows: (MoveRow | "start")[] = [];
   let row: MoveRow | null = null;
   for (let ply = 1; ply <= sans.length; ply++) {
-    const white = ply % 2 === 1;
+    const white = (ply + Number(blackFirst)) % 2 === 1;
     if (white || !row) {
-      row = { number: Math.ceil(ply / 2), plies: [white ? ply : null, null] };
+      row = { number: Math.ceil((ply + Number(blackFirst)) / 2), plies: [white ? ply : null, null] };
       rows.push(row);
     }
     if (!white) row.plies[1] = ply;

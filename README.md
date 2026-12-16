@@ -4,7 +4,7 @@ A chess course from scratch, in Brazilian Portuguese, built for the phone. Twelv
 
 It is an **installable PWA**, served by the Node app in `server/`. It opens full screen and keeps your progress in Postgres, the same on every device you sign in on.
 
-The whole app sits behind an account: with no session, the first screen is the sign in screen. Progress lives in Postgres as rows, and the server scores it: the app reports what happened (a lesson run, a puzzle attempt, a game) and shows the numbers the server answers with. The browser keeps none of it, so a server that cannot be reached has nothing to show, and the app says "Sem conexão" instead of opening an empty course. What runs in the browser alone still works there: a game against the computer, the friendly games and the famous games. A game played with no connection is not saved and not rated.
+The whole app sits behind an account: with no session, the first screen is the sign in screen. Progress lives in Postgres as rows, and the server scores it: the app reports what happened (a lesson run, a puzzle attempt, a game) and shows the numbers the server answers with. The browser keeps none of it, so a server that cannot be reached has nothing to show, and the app says "Sem conexão" instead of opening an empty course. What runs in the browser alone still works there: a game against the computer, the friendly games and the famous games. A game played with no connection is not saved and not rated, and neither is one from a position set up on the board ("Montar partida").
 
 ## Running it locally
 
@@ -42,6 +42,7 @@ The first account needs no configuration: while there are no users, signup stays
 | `pnpm e2e:game` | A game against the computer: saving, resuming, rating, assisted mode, history and review |
 | `pnpm e2e:pwa` | Manifest, icons, service worker, local fonts and offline mode |
 | `pnpm e2e:offline` | With the network cut: a game against the computer and a friendly game, neither saved, and the account back once the network is |
+| `pnpm e2e:setup` | A game from a position set up on the board: moving and discarding pieces, the checks before it starts, abandoning and restarting |
 | `pnpm e2e:account` | Sign in, sync, sign out, export and import, against a real server |
 | `pnpm e2e:reset` | Ask for the link, open the mail, change the password and sign in with it |
 | `pnpm e2e:google` | Sign in with Google against a fake Google: new account, linking, refusals |

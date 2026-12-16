@@ -12,6 +12,7 @@ interface FeedbackBarProps {
   message?: string;
   actionLabel?: string;
   onAction?: () => void;
+  actionDisabled?: boolean;
   extra?: ReactNode;
   /** Wrong-answer banners without an action close themselves and call this. */
   onDismiss?: () => void;
@@ -40,7 +41,7 @@ const TONE_BUTTON: Record<FeedbackTone, string> = {
   partial: "bg-gold text-[#1c1405] hover:bg-gold/90",
 };
 
-export const FeedbackBar: FC<FeedbackBarProps> = ({ tone, title, message, actionLabel, onAction, extra, onDismiss }) => {
+export const FeedbackBar: FC<FeedbackBarProps> = ({ tone, title, message, actionLabel, onAction, actionDisabled, extra, onDismiss }) => {
   const Icon = tone === "correct" ? CheckCircle2 : tone === "wrong" ? XCircle : tone === "partial" ? Lightbulb : null;
   // Kept in a ref so that a new `onDismiss` identity does not restart the timer.
   const dismissRef = useRef(onDismiss);
@@ -75,6 +76,7 @@ export const FeedbackBar: FC<FeedbackBarProps> = ({ tone, title, message, action
             size="lg"
             className={cn("h-12 w-full rounded-xl text-base font-bold shadow-none", TONE_BUTTON[tone])}
             onClick={onAction}
+            disabled={actionDisabled}
             autoFocus
           >
             {actionLabel}

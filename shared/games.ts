@@ -68,15 +68,18 @@ export function pgnEvent(game: { assisted: boolean; study: boolean }): string {
 /** The moves a game carries from the one it branched off: none unless it is a study. */
 export const startPly = (game: { study: GameStudy | null }): number => game.study?.ply ?? 0;
 
-/** The game after these UCI moves from the initial position, or null if one is illegal. */
-export function replay(moves: string[]): Chess | null {
-  const chess = new Chess();
+/**
+ * The game after these UCI moves from the initial position, or from `from`
+ * (a position set up on the board), or null if one is illegal.
+ */
+export function replay(moves: string[], from?: string): Chess | null {
   try {
+    const chess = from ? new Chess(from) : new Chess();
     for (const m of moves) chess.move({ from: m.slice(0, 2), to: m.slice(2, 4), promotion: m[4] || undefined });
+    return chess;
   } catch {
     return null;
   }
-  return chess;
 }
 
 /** How the rules end this position for `player`, or null while it goes on. */

@@ -556,6 +556,50 @@ if (!process.env.ONLY || process.env.ONLY === "famosas") {
   console.log(`famosas: ${FAMOUS_GAMES.length} partidas e ${lines} linhas checadas`);
 }
 
+if (!process.env.ONLY || process.env.ONLY === "montar") {
+  // A game set up on the board ("Montar partida"): the FEN it starts from and
+  // why a position cannot start one.
+  const { aside, kingsOnly, placementOf, setupFen, setupProblem } = await import("@/lib/chess/setup");
+  const { replay } = await import("@shared/games");
+  const START = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+  const cases: { name: string; board: string; turn: "w" | "b"; fen?: string; problem: string | null }[] = [
+    { name: "posição inicial", board: START, turn: "w", fen: START, problem: null },
+    { name: "posição inicial, pretas começam", board: START, turn: "b", fen: START.replace(" w ", " b "), problem: null },
+    { name: "roque só onde rei e torre estão em casa", board: "r3k3/8/8/8/8/8/8/R3K1R1 w - - 0 1", turn: "w", fen: "r3k3/8/8/8/8/8/8/R3K1R1 w Qq - 0 1", problem: null },
+    { name: "só os reis", board: "4k3/8/8/8/8/8/8/4K3 w - - 0 1", turn: "w", problem: "Não sobram peças para dar xeque-mate." },
+    { name: "sem rei branco", board: "4k3/8/8/8/8/8/8/R7 w - - 0 1", turn: "w", problem: "Falta o rei branco." },
+    { name: "sem rei preto", board: "r7/8/8/8/8/8/8/4K3 w - - 0 1", turn: "w", problem: "Falta o rei preto." },
+    { name: "sem reis", board: "8/8/8/8/8/8/8/8 w - - 0 1", turn: "w", problem: "Faltam os dois reis." },
+    { name: "peão na última fileira", board: "P3k3/8/8/8/8/8/8/4K3 w - - 0 1", turn: "w", problem: "Peão não pode ficar na primeira nem na última fileira." },
+    { name: "rei e torre contra rei", board: "4k3/8/8/8/8/8/8/R3K3 w - - 0 1", turn: "w", fen: "4k3/8/8/8/8/8/8/R3K3 w Q - 0 1", problem: null },
+    { name: "rei preto em xeque, brancas começam", board: "4k3/8/8/8/8/8/8/4R1K1 w - - 0 1", turn: "w", problem: "O rei preto está em xeque, então as pretas é que começam." },
+    { name: "rei preto em xeque, pretas começam", board: "4k3/8/8/8/8/8/8/4R1K1 w - - 0 1", turn: "b", problem: null },
+    { name: "reis lado a lado", board: "8/8/8/8/8/4k3/4K3/7R w - - 0 1", turn: "w", problem: "Os dois reis estão em xeque." },
+    { name: "mate de saída", board: "8/8/8/8/8/6k1/6q1/6K1 w - - 0 1", turn: "w", problem: "As brancas já começam em xeque-mate." },
+    { name: "afogamento de saída", board: "8/8/8/8/8/1q6/2k5/K7 w - - 0 1", turn: "w", problem: "As brancas começam sem lance: é afogamento." },
+  ];
+  for (const c of cases) {
+    const placement = placementOf(c.board);
+    const fen = setupFen(placement, c.turn);
+    const problem = setupProblem(placement, c.turn);
+    if (c.fen && fen !== c.fen) errors.push(`montar (${c.name}): esperava a FEN ${c.fen}, veio ${fen}`);
+    if (problem !== c.problem) errors.push(`montar (${c.name}): esperava ${JSON.stringify(c.problem)}, veio ${JSON.stringify(problem)}`);
+    if (problem === null && !isLegalPosition(fen)) errors.push(`montar (${c.name}): ${fen} aceita, mas não é legal`);
+  }
+  const start = placementOf(START);
+  if (aside(start).length) errors.push("montar: a posição inicial não deixa peça de fora");
+  const kings = kingsOnly(start);
+  if (JSON.stringify(kings) !== JSON.stringify({ e8: "bK", e1: "wK" })) errors.push(`montar: só os reis deu ${JSON.stringify(kings)}`);
+  const swapped = kingsOnly({ e8: "wK" });
+  if (swapped.e8 !== "wK" || Object.values(swapped).filter((p) => p === "bK").length !== 1) errors.push(`montar: só os reis, com o rei branco em e8, deu ${JSON.stringify(swapped)}`);
+  const off = aside(kings);
+  if (off.reduce((n, p) => n + p.count, 0) !== 30 || off.length !== 10) errors.push(`montar: ${JSON.stringify(off)} fora do tabuleiro com só os reis`);
+  // The moves of a game set up with Black to move replay from its FEN.
+  const blackFirst = setupFen(placementOf("4k3/8/8/8/8/8/8/R3K3 w - - 0 1"), "b");
+  if (replay(["e8d7", "a1a7"], blackFirst)?.fen() !== "8/R2k4/8/8/8/8/8/4K3 b - - 2 2") errors.push(`montar: os lances não seguem a posição montada (${replay(["e8d7", "a1a7"], blackFirst)?.fen()})`);
+  console.log(`montar: ${cases.length} posições checadas`);
+}
+
 if (!process.env.ONLY || process.env.ONLY === "amistoso") {
   // The result card's reason, on games played to their end in ffish itself, so
   // the FEN it reads (the three-check field included) is the one ffish writes.
