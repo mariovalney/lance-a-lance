@@ -10,20 +10,24 @@ import { useProgress } from "@/lib/progress/useProgress";
 import type { Game } from "@/lib/progress/types";
 import { ApiError } from "@/lib/auth/api";
 import { navigate, paths } from "@/lib/router";
+import { isLocalGame } from "@/lib/progress/local";
+import { replay } from "@shared/games";
 
 type Status = "idle" | "starting" | "failed" | "open";
 
 /**
  * Starts a study game from the position on the review's board, after the first
  * `ply` moves of `game`: the same side, a level and the assistance to choose,
- * never rated. The game screen takes it from there.
+ * never rated. The game screen takes it from there. A game played on the
+ * device was never sent, so its study is a game set up from that position.
  */
 export const StudyDialog: FC<{ open: boolean; onOpenChange: (open: boolean) => void; game: Game; ply: number }> = ({ open, onOpenChange, game, ply }) => {
   const { state, games } = useProgress();
   const [level, setLevel] = useState(game.level);
   const [assisted, setAssisted] = useState(game.assisted);
   const [status, setStatus] = useState<Status>("idle");
-  const start = numberedMove(game.moves, ply);
+  const start = numberedMove(game.moves, ply, game.setup);
+  const local = isLocalGame(game);
   // One open game at a time: the one in progress has to end first.
   const busy = state.games.current !== null || status === "open";
 
@@ -36,7 +40,11 @@ export const StudyDialog: FC<{ open: boolean; onOpenChange: (open: boolean) => v
   const begin = async () => {
     setStatus("starting");
     try {
-      await games.start({ level, player: game.player, assisted, from: { game: game.id, ply } });
+      await games.start(
+        local
+          ? { level, player: game.player, assisted, setup: replay(game.moves.slice(0, ply), game.setup)!.fen() }
+          : { level, player: game.player, assisted, from: { game: game.id, ply } },
+      );
       navigate(paths.game);
     } catch (error) {
       setStatus(error instanceof ApiError && error.code === "game_open" ? "open" : "failed");
@@ -52,7 +60,7 @@ export const StudyDialog: FC<{ open: boolean; onOpenChange: (open: boolean) => v
             {busy ? (
               "Termine ou abandone a partida em andamento antes."
             ) : start ? (
-              <RichText text={`Começa depois de ${start.number} ${moveLabel(start.move)}. Partida de estudo, não vale rating.`} />
+              <RichText text={`Começa depois de ${start.number} ${moveLabel(start.move)}. ${local ? "Fica só neste aparelho e não vale rating." : "Partida de estudo, não vale rating."}`} />
             ) : null}
           </DialogDescription>
         </DialogHeader>

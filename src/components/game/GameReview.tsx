@@ -24,11 +24,12 @@ import { LineDialog } from "@/components/game/LineDialog";
 import { StudyDialog } from "@/components/game/StudyDialog";
 import { forgetRouteState, goBack, navigate, paths, routeState } from "@/lib/router";
 import { materialFor } from "@shared/material";
+import { isLocalGame, isLocalId } from "@/lib/progress/local";
 import { explainBrilliant, explainMove, explainOnly } from "@/lib/chess/explain";
 
-/** The game after its first `ply` moves. */
-function positionAt(moves: string[], ply: number) {
-  const chess = replay(moves.slice(0, ply)) ?? new Chess();
+/** The game after its first `ply` moves, from `setup` when it was set up on the board. */
+function positionAt(moves: string[], ply: number, setup?: string) {
+  const chess = replay(moves.slice(0, ply), setup) ?? new Chess(setup);
   const history = chess.history({ verbose: true });
   const last = history[history.length - 1];
   return { fen: chess.fen(), lastMove: last ? ([last.from, last.to] as [Square, Square]) : null };
@@ -57,7 +58,7 @@ const SAVE_EVERY = 10;
 type Analysing = { kind: "idle" } | { kind: "running"; done: number; total: number } | { kind: "failed" };
 
 /** Every move of a game, in SAN. */
-const sansOf = (moves: string[]) => (replay(moves) ?? new Chess()).history();
+const sansOf = (g: Game) => (replay(g.moves, g.setup) ?? new Chess(g.setup)).history();
 
 type Loaded = { kind: "loading" } | { kind: "missing" } | { kind: "failed" } | { kind: "ready"; game: Game; sans: string[] };
 
@@ -82,8 +83,9 @@ async function exportPgn(game: Game): Promise<"copied" | "saved"> {
 
 /**
  * A finished game at `/partidas/<id>`, replayed move by move. Only its owner
- * gets it from the server. Mount it keyed by the id, so another game picked in
- * the history starts clean.
+ * gets it from the server; the last game played on the device comes from the
+ * device, analysis included. Mount it keyed by the id, so another game picked
+ * in the history starts clean.
  */
 export const GameReview: FC<{ gameId: string }> = ({ gameId }) => {
   const { games } = useProgress();
@@ -98,7 +100,7 @@ export const GameReview: FC<{ gameId: string }> = ({ gameId }) => {
   useEffect(() => () => abort.current?.abort(), []);
   useWakeLock(analysing.kind === "running");
 
-  const show = (game: Game) => setLoaded({ kind: "ready", game, sans: sansOf(game.moves) });
+  const show = (game: Game) => setLoaded({ kind: "ready", game, sans: sansOf(game) });
 
   /** Saves an analysis so far, in order: a later save never lands before an earlier one. */
   const saving = useRef<Promise<unknown>>(Promise.resolve());
@@ -149,6 +151,7 @@ export const GameReview: FC<{ gameId: string }> = ({ gameId }) => {
         },
         controller.signal,
         known,
+        g.setup,
       );
       show(await save(g.id, analysis));
       setAnalysing({ kind: "idle" });
@@ -173,7 +176,7 @@ export const GameReview: FC<{ gameId: string }> = ({ gameId }) => {
       .get(gameId)
       .then((game) => {
         if (!alive) return;
-        setLoaded({ kind: "ready", game, sans: sansOf(game.moves) });
+        setLoaded({ kind: "ready", game, sans: sansOf(game) });
         setPly(game.moves.length);
         if (autoStart.current) {
           autoStart.current = false;
@@ -198,20 +201,20 @@ export const GameReview: FC<{ gameId: string }> = ({ gameId }) => {
   const current = loaded;
   const close = () => goBack(paths.game);
   const game = current.kind === "ready" ? current.game : null;
-  const shown = game ? positionAt(game.moves, ply) : null;
-  const marks = game?.analysis ? judgements(game.analysis, game.moves) : [];
+  const shown = game ? positionAt(game.moves, ply, game.setup) : null;
+  const marks = game?.analysis ? judgements(game.analysis, game.moves, game.setup) : [];
   // The move that led to the board shown, if the analysis judged it, and what
   // the engine preferred there; an only move was the engine's own.
   const mark = ply > 0 ? marks[ply - 1] : null;
   const good = isGood(mark);
-  const preferred = mark && !good && game?.analysis?.[ply - 1]?.best ? bestAt(positionAt(game.moves, ply - 1).fen, game.analysis[ply - 1].best!) : null;
+  const preferred = mark && !good && game?.analysis?.[ply - 1]?.best ? bestAt(positionAt(game.moves, ply - 1, game.setup).fen, game.analysis[ply - 1].best!) : null;
   const why = !mark || !game ? null : mark === "brilliant" ? explainBrilliant(game, ply) : good ? explainOnly(game, ply) : explainMove(game, ply);
   const toAnalyse = game ? !game.analysis || outdated(game) || isPartial(game) : false;
   // The engine's line from the position before the judged move: why it preferred its move.
   const bestLine = mark ? game?.analysis?.[ply - 1]?.pv : undefined;
   const [lineOpen, setLineOpen] = useState(false);
   // A study can start from any move after which the game went on.
-  const playable = game && ply > 0 ? !endOf(replay(game.moves.slice(0, ply))!, game.player) : false;
+  const playable = game && ply > 0 ? !endOf(replay(game.moves.slice(0, ply), game.setup)!, game.player) : false;
   const [studyOpen, setStudyOpen] = useState(false);
   const source = game?.study?.from;
 
@@ -299,6 +302,7 @@ export const GameReview: FC<{ gameId: string }> = ({ gameId }) => {
         backLabel="Voltar para a partida"
         subtitle={game ? <GameTitle game={game} /> : "Revisão"}
         material={game && shown ? materialFor(shown.fen, game.player) : null}
+        rating={game ? !isLocalGame(game) : !isLocalId(gameId)}
       />
 
       <main
@@ -311,6 +315,8 @@ export const GameReview: FC<{ gameId: string }> = ({ gameId }) => {
           legal: [],
           assisted: Boolean(game?.assisted),
           study: game?.study?.ply ?? null,
+          offline: Boolean(game?.offline),
+          setup: game?.setup ?? null,
           hint: null,
           ply: game ? ply : null,
           analysis:
@@ -365,6 +371,7 @@ export const GameReview: FC<{ gameId: string }> = ({ gameId }) => {
               )}
               <MoveList
                 sans={current.sans}
+                from={game.setup}
                 current={ply}
                 onPick={setPly}
                 mark={(p) => {
@@ -397,9 +404,9 @@ export const GameReview: FC<{ gameId: string }> = ({ gameId }) => {
         <LineDialog
           open={lineOpen}
           onOpenChange={setLineOpen}
-          fen={positionAt(game.moves, ply - 1).fen}
+          fen={positionAt(game.moves, ply - 1, game.setup).fen}
           line={bestLine}
-          previous={positionAt(game.moves, ply - 1).lastMove}
+          previous={positionAt(game.moves, ply - 1, game.setup).lastMove}
           orientation={game.player}
         />
       ) : null}

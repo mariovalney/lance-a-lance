@@ -63,6 +63,9 @@ function povMate(e: Score, color: "w" | "b"): number {
   return Math.sign(e.mate) * (color === "w" ? 1 : -1);
 }
 
+/** Who played the move that led to position `ply`, in a game where `first` moved first. */
+export const moverAt = (ply: number, first: "w" | "b" = "w"): "w" | "b" => ((ply % 2 === 1) === (first === "w") ? "w" : "b");
+
 const byChances = (drop: number): Judgement | null => (drop >= 0.3 ? "blunder" : drop >= 0.2 ? "mistake" : drop >= 0.1 ? "inaccuracy" : null);
 
 /**
@@ -91,24 +94,25 @@ export function judge(before: PositionEval, after: PositionEval, mover: "w" | "b
 }
 
 /**
- * The judgement of the move that led to position `ply` (1 is White's first
- * move). The engine's own best move is never judged: each position is searched
- * on its own, and in a sharp one two neighbouring searches can disagree by more
- * than a threshold even when the move played was the one the engine chose.
+ * The judgement of the move that led to position `ply` (1 is the first move,
+ * White's unless `first` says the game was set up with Black to move). The
+ * engine's own best move is never judged: each position is searched on its
+ * own, and in a sharp one two neighbouring searches can disagree by more than
+ * a threshold even when the move played was the one the engine chose.
  */
-export function judgeMove(analysis: PositionEval[], moves: string[], ply: number): Judgement | null {
+export function judgeMove(analysis: PositionEval[], moves: string[], ply: number, first: "w" | "b" = "w"): Judgement | null {
   const before = analysis[ply - 1];
   const after = analysis[ply];
   if (!before || !after) return null;
   if (before.best !== null && before.best === moves[ply - 1]) return null;
-  return judge(before, after, ply % 2 === 1 ? "w" : "b");
+  return judge(before, after, moverAt(ply, first));
 }
 
 /** How much worse than the best move the best of the others is, in winning chances, for the side that played the move to `ply`. */
-export function altDrop(analysis: PositionEval[], ply: number): number | null {
+export function altDrop(analysis: PositionEval[], ply: number, first: "w" | "b" = "w"): number | null {
   const before = analysis[ply - 1];
   if (!before?.alt) return null;
-  const mover = ply % 2 === 1 ? "w" : "b";
+  const mover = moverAt(ply, first);
   return chancesFor(before, mover) - chancesFor(before.alt, mover);
 }
 
@@ -124,9 +128,10 @@ const LOST = -0.3;
 function standsAlone(analysis: PositionEval[], moves: string[], ply: number, history: Move[]): boolean {
   const before = analysis[ply - 1];
   const after = analysis[ply];
-  const drop = altDrop(analysis, ply);
+  const first = history[0]?.color ?? "w";
+  const drop = altDrop(analysis, ply, first);
   if (!before || !after || before.best !== moves[ply - 1] || drop === null || drop < 0.2) return false;
-  const mover = ply % 2 === 1 ? "w" : "b";
+  const mover = moverAt(ply, first);
   if (chancesFor(before, mover) < LOST) return false;
   if (!("mate" in after) && Math.abs(after.cp) >= MAX_CP) return false;
   const move = history[ply - 1];
@@ -184,22 +189,22 @@ function isBrilliant(analysis: PositionEval[], moves: string[], ply: number, his
  */
 export function isOnlyMove(analysis: PositionEval[], moves: string[], ply: number, history: Move[]): boolean {
   if (!standsAlone(analysis, moves, ply, history)) return false;
-  const answered = judgeMove(analysis, moves, ply - 1);
+  const answered = judgeMove(analysis, moves, ply - 1, history[0]?.color);
   return !(history[ply - 1]?.captured && (answered === "mistake" || answered === "blunder"));
 }
 
 /** The judgement of the move to `ply`, good or bad. */
 export function markMove(analysis: PositionEval[], moves: string[], ply: number, history: Move[]): Judgement | null {
   if (isBrilliant(analysis, moves, ply, history)) return "brilliant";
-  return isOnlyMove(analysis, moves, ply, history) ? "only" : judgeMove(analysis, moves, ply);
+  return isOnlyMove(analysis, moves, ply, history) ? "only" : judgeMove(analysis, moves, ply, history[0]?.color);
 }
 
 /**
- * The judgement of every move of a game: entry `i` is for the move that led to
- * position `i + 1`. White moves first, so even entries are White's.
+ * The judgement of every move of a game, from the initial position or from
+ * `from`: entry `i` is for the move that led to position `i + 1`.
  */
-export function judgements(analysis: PositionEval[], moves: string[]): (Judgement | null)[] {
-  const history = replay(moves)?.history({ verbose: true }) ?? [];
+export function judgements(analysis: PositionEval[], moves: string[], from?: string): (Judgement | null)[] {
+  const history = replay(moves, from)?.history({ verbose: true }) ?? [];
   return analysis.slice(1).map((_, i) => markMove(analysis, moves, i + 1, history));
 }
 

@@ -597,6 +597,39 @@ if (!process.env.ONLY || process.env.ONLY === "montar") {
   // The moves of a game set up with Black to move replay from its FEN.
   const blackFirst = setupFen(placementOf("4k3/8/8/8/8/8/8/R3K3 w - - 0 1"), "b");
   if (replay(["e8d7", "a1a7"], blackFirst)?.fen() !== "8/R2k4/8/8/8/8/8/4K3 b - - 2 2") errors.push(`montar: os lances não seguem a posição montada (${replay(["e8d7", "a1a7"], blackFirst)?.fen()})`);
+  // Numbered, judged and exported from that FEN: the first move is Black's.
+  const { moveNumber } = await import("@shared/games");
+  const numbers = [1, 2, 3].map((ply) => moveNumber(ply, blackFirst)).join(" ");
+  if (numbers !== "1... 2. 2...") errors.push(`montar: numeração ${numbers} com as pretas começando`);
+  if (moveNumber(1, "4k3/8/8/8/8/8/8/R3K3 w - - 0 12") !== "12.") errors.push("montar: a numeração não segue a FEN");
+  const { judgements } = await import("@shared/analysis");
+  const { gamePgn } = await import("@/lib/chess/pgn");
+  const analysed = [
+    { cp: 0, best: "e8f8", pv: ["e8f8"] },
+    { cp: 500, best: "a1a7", pv: ["a1a7"] },
+    { cp: 500, best: "d7c6", pv: ["d7c6"] },
+  ];
+  const marked = judgements(analysed, ["e8d7", "a1a7"], blackFirst);
+  if (marked[0] !== "blunder" || marked[1] !== null) errors.push(`montar: julgamentos ${JSON.stringify(marked)} com as pretas começando`);
+  const pgn = gamePgn({
+    id: "local-x",
+    level: 800,
+    player: "b",
+    assisted: false,
+    moves: ["e8d7", "a1a7"],
+    study: null,
+    outcome: "loss",
+    reason: "resigned",
+    ratingDelta: null,
+    ratingAfter: null,
+    xp: 0,
+    startedAt: "2026-12-16T12:00:00Z",
+    finishedAt: "2026-12-16T12:01:00Z",
+    analysis: analysed,
+    undos: 0,
+    setup: blackFirst,
+  });
+  if (!pgn.includes(`[SetUp "1"]\n[FEN "${blackFirst}"]`) || !/\n1\.\.\. Kd7 \$4 \{ Erro grave\. Melhor era Kf8\.[^}]*\} 2\. Ra7\+? 1-0/.test(pgn)) errors.push(`montar: PGN da posição montada:\n${pgn}`);
   console.log(`montar: ${cases.length} posições checadas`);
 }
 

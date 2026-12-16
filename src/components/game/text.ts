@@ -1,6 +1,6 @@
 import type { Move } from "chess.js";
 import type { Game, GameEndReason, GameOutcome } from "@/lib/progress/types";
-import { replay, startPly } from "@shared/games";
+import { moveNumber, replay, startPly } from "@shared/games";
 
 /** The words the game screen, the review and the history share. */
 
@@ -15,10 +15,14 @@ export const REASON: Record<GameEndReason, string> = {
   resigned: "Você abandonou.",
 };
 
-/** The last of the first `ply` moves of a game, numbered as the move list numbers it: "16." for White, "15..." for Black. */
-export function numberedMove(moves: string[], ply: number): { number: string; move: Move } | null {
-  const move = replay(moves.slice(0, ply))?.history({ verbose: true }).at(-1);
-  return move ? { number: `${Math.ceil(ply / 2)}${ply % 2 === 1 ? "." : "..."}`, move } : null;
+/**
+ * The last of the first `ply` moves of a game, from the initial position or
+ * from `from`, numbered as the move list numbers it: "16." for White, "15..."
+ * for Black.
+ */
+export function numberedMove(moves: string[], ply: number, from?: string): { number: string; move: Move } | null {
+  const move = replay(moves.slice(0, ply), from)?.history({ verbose: true }).at(-1);
+  return move ? { number: moveNumber(ply, from), move } : null;
 }
 
 /** Where a study game began: "16. e4". */

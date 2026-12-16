@@ -1,7 +1,8 @@
 import { Chess } from "chess.js";
-import { pgnEvent, replay, startPly } from "@shared/games";
+import { moveNumber, pgnEvent, replay, startPly } from "@shared/games";
 import { GLYPH, isGood, judgements } from "@shared/analysis";
-import type { Game, GameEndReason } from "@shared/types";
+import type { GameEndReason } from "@shared/types";
+import type { Game } from "@/lib/progress/types";
 import { parseUci } from "@/lib/chess/game";
 import { JUDGEMENT_WORD } from "@/lib/chess/judgement";
 import { explainBrilliant, explainMove, explainOnly } from "@/lib/chess/explain";
@@ -57,10 +58,11 @@ function wrap(tokens: string[]): string {
  * carries each judged move's NAG ($6 ?!, $2 ?, $4 ??) and a comment with the
  * engine's move, as Lichess exports them, each only move's ($1 !) with the
  * best of the others, and each brilliant move's ($3 !!) with what it gives up. A study is the whole game from the
- * initial position, its start marked with a comment.
+ * initial position, its start marked with a comment. A game set up on the
+ * board starts from its FEN, with the SetUp and FEN tags the standard asks for.
  */
 export function gamePgn(game: Game): string {
-  const chess = replay(game.moves);
+  const chess = replay(game.moves, game.setup);
   if (!chess) return "";
   const you = "Você";
   const computer = `Computador ${game.level}`;
@@ -74,18 +76,19 @@ export function gamePgn(game: Game): string {
     tag("Result", resultOf(game)),
     tag(game.player === "w" ? "BlackElo" : "WhiteElo", String(game.level)),
     ...(game.reason ? [tag("Termination", TERMINATION[game.reason])] : []),
+    ...(game.setup ? [tag("SetUp", "1"), tag("FEN", game.setup)] : []),
   ];
 
   const sans = chess.history();
-  const marks = game.analysis ? judgements(game.analysis, game.moves) : [];
+  const marks = game.analysis ? judgements(game.analysis, game.moves, game.setup) : [];
   const start = startPly(game);
-  const board = new Chess();
+  const board = new Chess(game.setup);
   const tokens: string[] = [];
   let afterComment = false;
   sans.forEach((san, i) => {
-    const number = Math.floor(i / 2) + 1;
-    if (i % 2 === 0) tokens.push(`${number}.`);
-    else if (afterComment) tokens.push(`${number}...`);
+    // "12." before White's move; "12..." before Black's only to open the moves or after a comment.
+    const number = moveNumber(i + 1, game.setup);
+    if (!number.endsWith("...") || afterComment || i === 0) tokens.push(number);
     tokens.push(san);
     afterComment = false;
     const mark = marks[i];

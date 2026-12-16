@@ -8,11 +8,13 @@ import type { Game, ProgressState } from "@/lib/progress/types";
  * game against the computer needs nothing from the server: one started while
  * it cannot be reached (`offline`), and one from a position set up on the
  * board (`setup`), are played here and never rated. The open one is kept on
- * the device, so closing the app does not lose it; nothing else is.
+ * the device, so closing the app does not lose it, and so is the last one
+ * finished, with its analysis, for the review; nothing else is.
  */
 
 // The name predates games set up on the board; kept so a game stored then still resumes.
 const KEY = "lance-a-lance:offline-game:v1";
+const REVIEW_KEY = "lance-a-lance:local-review:v1";
 
 /** What the progress reads as while the server cannot be reached: nothing of the account's. */
 export const OFFLINE_PROGRESS: ProgressState = {
@@ -25,6 +27,9 @@ export const OFFLINE_PROGRESS: ProgressState = {
 };
 
 export const isLocalGame = (game: Game | null | undefined): boolean => Boolean(game && (game.offline || game.setup));
+
+/** A local game's id, before the game itself is at hand ("offline-" before games could be set up). */
+export const isLocalId = (id: string): boolean => /^(local|offline)-/.test(id);
 
 /** A game for this device: from `setup` when given, else with no connection. */
 export function startLocalGame(input: GameStartInput, setup?: string): Game {
@@ -49,42 +54,54 @@ export function startLocalGame(input: GameStartInput, setup?: string): Game {
   };
 }
 
-/** The game still open on this device, if any. */
-export function storedLocalGame(): Game | null {
-  let raw: string | null = null;
+function read(key: string): Game | null {
   try {
-    raw = localStorage.getItem(KEY);
+    const raw = localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as Game) : null;
   } catch {
+    // Unreadable: dropped.
+    write(key, null);
     return null;
   }
-  if (!raw) return null;
+}
+
+function write(key: string, game: Game | null): void {
   try {
-    const game = JSON.parse(raw) as Game;
-    const valid = isLocalGame(game) && typeof game.id === "string" && Array.isArray(game.moves) && (game.setup === undefined || typeof game.setup === "string");
-    const chess = valid ? replay(game.moves, game.setup) : null;
-    if (chess && !endOf(chess, game.player)) return game;
+    if (game) localStorage.setItem(key, JSON.stringify(game));
+    else localStorage.removeItem(key);
   } catch {
-    /* unreadable: dropped below */
+    /* kept in memory only, or nothing kept */
   }
-  forgetLocalGame();
+}
+
+/** Whether a game read back from the device is one of these, and its moves still replay. */
+const readable = (game: Game | null): game is Game =>
+  Boolean(game && isLocalGame(game) && typeof game.id === "string" && Array.isArray(game.moves) && (game.setup === undefined || typeof game.setup === "string"));
+
+/** The game still open on this device, if any. */
+export function storedLocalGame(): Game | null {
+  const game = read(KEY);
+  const chess = readable(game) ? replay(game.moves, game.setup) : null;
+  if (game && chess && !endOf(chess, game.player)) return game;
+  if (game) forgetLocalGame();
   return null;
 }
 
-export function storeLocalGame(game: Game): void {
-  try {
-    localStorage.setItem(KEY, JSON.stringify(game));
-  } catch {
-    /* kept in memory only */
-  }
+export const storeLocalGame = (game: Game): void => write(KEY, game);
+
+export const forgetLocalGame = (): void => write(KEY, null);
+
+/** The last game played on this device that has ended, kept with its analysis for the review. */
+export function storedLocalReview(): Game | null {
+  const game = read(REVIEW_KEY);
+  if (readable(game) && game.outcome && game.reason && replay(game.moves, game.setup)) return game;
+  if (game) forgetLocalReview();
+  return null;
 }
 
-export function forgetLocalGame(): void {
-  try {
-    localStorage.removeItem(KEY);
-  } catch {
-    /* nothing kept */
-  }
-}
+export const storeLocalReview = (game: Game): void => write(REVIEW_KEY, game);
+
+export const forgetLocalReview = (): void => write(REVIEW_KEY, null);
 
 /**
  * The progress with the device's open game as its open game, whatever the

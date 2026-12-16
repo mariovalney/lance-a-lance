@@ -1,10 +1,22 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FC, type ReactNode } from "react";
 import { Loader2 } from "lucide-react";
-import { ApiOffline } from "@/lib/auth/api";
+import { ApiError, ApiOffline } from "@/lib/auth/api";
 import { progressApi } from "@/lib/progress/api";
 import { ProgressContext, type ProgressContextValue } from "@/lib/progress/context";
 import type { Game, ProgressState } from "@/lib/progress/types";
-import { OFFLINE_PROGRESS, finishLocalGame, forgetLocalGame, isLocalGame, startLocalGame, storeLocalGame, storedLocalGame, withLocalGame } from "@/lib/progress/local";
+import {
+  OFFLINE_PROGRESS,
+  finishLocalGame,
+  forgetLocalGame,
+  isLocalGame,
+  isLocalId,
+  startLocalGame,
+  storeLocalGame,
+  storeLocalReview,
+  storedLocalGame,
+  storedLocalReview,
+  withLocalGame,
+} from "@/lib/progress/local";
 import { continues } from "@shared/games";
 
 /**
@@ -124,7 +136,10 @@ const ProgressStore: FC<{ initial: ProgressState; offline?: boolean; children: R
       localGame.current = null;
       forgetLocalGame();
       setState((s) => (s.games.current?.id === id ? { ...s, games: { ...s.games, current: null } } : s));
-      return finishLocalGame(local, moves, resigned);
+      const done = finishLocalGame(local, moves, resigned);
+      // Kept for its review: the last one only.
+      storeLocalReview(done);
+      return done;
     }
     await moveChain.current;
     const answer = await progressApi.finishGame(id, moves, resigned, undos);
@@ -166,6 +181,23 @@ const ProgressStore: FC<{ initial: ProgressState; offline?: boolean; children: R
     setState(withLocalGame((await progressApi.importBackup(file)).progress));
   }, []);
 
+  // A local game's review reads the one kept on the device; an older local id is gone, like a game the server does not know.
+  const gameById = useCallback<ProgressContextValue["games"]["get"]>(async (id) => {
+    if (!isLocalId(id)) return progressApi.gameById(id);
+    const game = storedLocalReview();
+    if (game?.id === id) return game;
+    throw new ApiError("not_found");
+  }, []);
+
+  const saveAnalysis = useCallback<ProgressContextValue["games"]["saveAnalysis"]>(async (id, analysis) => {
+    if (!isLocalId(id)) return progressApi.saveAnalysis(id, analysis);
+    const game = storedLocalReview();
+    if (game?.id !== id) throw new ApiError("not_found");
+    const saved = { ...game, analysis };
+    storeLocalReview(saved);
+    return saved;
+  }, []);
+
   const games = useMemo<ProgressContextValue["games"]>(
     () => ({
       start: startGame,
@@ -174,10 +206,10 @@ const ProgressStore: FC<{ initial: ProgressState; offline?: boolean; children: R
       callOff: callOffGame,
       current: currentGame,
       page: progressApi.gamePage,
-      get: progressApi.gameById,
-      saveAnalysis: progressApi.saveAnalysis,
+      get: gameById,
+      saveAnalysis,
     }),
-    [startGame, saveMoves, finishGame, callOffGame, currentGame],
+    [startGame, saveMoves, finishGame, callOffGame, currentGame, gameById, saveAnalysis],
   );
 
   const value = useMemo<ProgressContextValue>(

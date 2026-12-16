@@ -4,7 +4,9 @@
 // back from it; the position is checked before it starts; the game shows no
 // rating, plays from the set-up position, resumes after a reload and is never
 // sent to the server; abandoning asks first, and offers to restart once the
-// player has moved; a mate ends it with "Reiniciar".
+// player has moved; a mate ends it with "Reiniciar" and "Ver análise", which
+// analyses it in the browser and keeps it on the device, PGN with its FEN, and
+// "Rejogar" there sets up a game from the move picked.
 //
 //   URL=http://127.0.0.1:3111 pnpm e2e:setup
 const { chromium } = require("playwright");
@@ -36,6 +38,13 @@ const { chromium } = require("playwright");
       await p.waitForTimeout(200);
     }
     return game();
+  };
+  const until = async (pred, tries = 100) => {
+    for (let i = 0; i < tries; i++) {
+      if (await pred().catch(() => false)) return true;
+      await p.waitForTimeout(100);
+    }
+    return false;
   };
   const start = p.getByRole("button", { name: "Iniciar" });
   const abandon = p.getByRole("button", { name: "Abandonar" }).first();
@@ -162,8 +171,48 @@ const { chromium } = require("playwright");
   g = await myTurn();
   check(g.phase === "playing" && g.moves === 0, "and it restarts from the result");
 
+  // A longer mate this time (Qb6, Kg8 forced, Qb8#), then its analysis, on the device.
+  const FEN = "7k/Q7/6K1/8/8/8/8/8 w - - 0 1";
+  await tap(square("a7"));
+  await tap(square("b6"));
+  g = await myTurn();
+  await tap(square("b6"));
+  await tap(square("b8"));
+  g = await myTurn();
+  check(g.phase === "over" && g.moves === 3, `the second game ends in mate (${g.moves} moves)`);
+  await p.getByRole("button", { name: "Ver análise" }).click();
+  check(await until(async () => (await game()).phase === "review"), "the result offers the analysis");
+  check(await until(async () => (await game()).analysis === "done", 300), "which runs in the browser");
+  let r = await game();
+  check(/^local-/.test(r.id) && r.setup === FEN && (await p.locator("[data-game-rating]").count()) === 0, `on the local game, from its position, with no rating (${r.id})`);
+  await ctx.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await p.getByRole("button", { name: "Copiar PGN" }).click();
+  await until(async () => (await p.locator("[data-exported]").count()) > 0);
+  const pgn = await p.evaluate(() => navigator.clipboard.readText());
+  check(pgn.includes(`[SetUp "1"]\n[FEN "${FEN}"]`) && /\n1\. Qb6 .*Kg8 .*2\. Qb8# 1-0/s.test(pgn), `the PGN starts from the FEN (${pgn.split("\n\n")[1]?.slice(0, 120)})`);
+  await p.reload({ waitUntil: "networkidle" });
+  check(
+    await until(async () => {
+      const again = await game();
+      return again.phase === "review" && again.id === r.id && again.analysis === "done";
+    }),
+    "a reload keeps the review and its analysis on the device",
+  );
+  await p.screenshot({ path: `${OUT}/setup-review.png` });
+
+  // "Rejogar" after Black's reply sets up a game from there.
+  await p.getByRole("button", { name: "Lance anterior" }).click();
+  await p.getByRole("button", { name: "Rejogar" }).click();
+  check((await dialog.getByText("Fica só neste aparelho e não vale rating.").count()) === 1, "Rejogar says the game stays on the device");
+  await dialog.getByRole("button", { name: "Começar" }).click();
+  g = await myTurn();
+  check(g.phase === "playing" && g.moves === 0 && g.setup === "6k1/8/1Q4K1/8/8/8/8/8 w - - 2 2" && g.legal.includes("b6b8"), `and starts a game set up after 1... Kg8 (${g.setup})`);
+  const row = await p.locator("[aria-label='Lances da partida'] li").count();
+  check(row === 0, "with no moves of its own yet");
+
   // Abandoning goes back to the setup and leaves nothing behind.
   await abandon.click();
+  check((await dialog.getByRole("button", { name: "Reiniciar" }).count()) === 0, "before a move, its abandon dialog offers no restart");
   await dialog.getByRole("button", { name: "Abandonar" }).click();
   g = await game();
   check(g.phase === "setup", `abandoning goes back to the setup (${g.phase})`);

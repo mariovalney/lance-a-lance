@@ -6,7 +6,7 @@ import { Switch } from "@/components/ui/switch";
 import { useProgress } from "@/lib/progress/useProgress";
 import { PROVISIONAL_GAMES } from "@/lib/progress/scoring";
 import type { Game } from "@/lib/progress/types";
-import { BOT_LEVELS, startPly, type BotLevel } from "@shared/games";
+import { BOT_LEVELS, moveNumber, startPly, type BotLevel } from "@shared/games";
 import { REASON, TITLE, studyStartName } from "@/components/game/text";
 import { navigate, paths } from "@/lib/router";
 import { cn, deltaTone, formatDelta } from "@/lib/utils";
@@ -118,9 +118,9 @@ export const MoveList: FC<{
   start?: number;
   /** What the start's mark says. */
   startLabel?: ReactNode;
-  /** The first move is Black's, as in a game set up on the board. */
-  blackFirst?: boolean;
-}> = ({ sans, current, onPick, mark, start = 0, startLabel, blackFirst = false }) => {
+  /** Where the moves start, when not from the initial position: its side to move and move number. */
+  from?: string;
+}> = ({ sans, current, onPick, mark, start = 0, startLabel, from }) => {
   const list = useRef<HTMLOListElement>(null);
 
   // Keeps the current move in view by scrolling the list alone, never the
@@ -146,9 +146,10 @@ export const MoveList: FC<{
   const rows: (MoveRow | "start")[] = [];
   let row: MoveRow | null = null;
   for (let ply = 1; ply <= sans.length; ply++) {
-    const white = (ply + Number(blackFirst)) % 2 === 1;
+    const number = moveNumber(ply, from);
+    const white = !number.endsWith("...");
     if (white || !row) {
-      row = { number: Math.ceil((ply + Number(blackFirst)) / 2), plies: [white ? ply : null, null] };
+      row = { number: parseInt(number), plies: [white ? ply : null, null] };
       rows.push(row);
     }
     if (!white) row.plies[1] = ply;

@@ -1,7 +1,8 @@
 import { Chess, type Move } from "chess.js";
-import { altDrop, judgeMove, sacrificeIn } from "@shared/analysis";
-import { replay } from "@shared/games";
-import type { Game, PositionEval } from "@shared/types";
+import { altDrop, judgeMove, moverAt, sacrificeIn } from "@shared/analysis";
+import { firstMover, replay } from "@shared/games";
+import type { PositionEval } from "@shared/types";
+import type { Game } from "@/lib/progress/types";
 import { parseUci, type Color } from "@/lib/chess/game";
 import { PIECE_NAME, PIECE_VALUE, materialFor } from "@shared/material";
 import { describeMove } from "@shared/notation";
@@ -108,7 +109,7 @@ const WINNING = 300;
 const LEVEL = 50;
 
 /**
- * The sentence for the move that led to position `ply` (1 is White's first
+ * The sentence for the move that led to position `ply` (1 is the first
  * move), or null when the move is not judged or the lines show nothing sure.
  * It names the move and whose it was ("Com Kf2, você…", "Com d5, o
  * computador…"), since each side is judged from its own point of view, and
@@ -120,9 +121,10 @@ export function explainMove(game: Game, ply: number): string | null {
   if (!analysis || ply < 1 || ply >= analysis.length) return null;
   const before = analysis[ply - 1];
   const after = analysis[ply];
-  const mover: Color = ply % 2 === 1 ? "w" : "b";
-  if (!judgeMove(analysis, game.moves, ply)) return null;
-  const start = replay(game.moves.slice(0, ply - 1));
+  const first = firstMover(game.setup);
+  const mover: Color = moverAt(ply, first);
+  if (!judgeMove(analysis, game.moves, ply, first)) return null;
+  const start = replay(game.moves.slice(0, ply - 1), game.setup);
   if (!start) return null;
   const fen = start.fen();
   const san = new Chess(fen).move(parseUci(game.moves[ply - 1])).san;
@@ -190,8 +192,8 @@ export function explainMove(game: Game, ply: number): string | null {
 export function explainOnly(game: Game, ply: number): string | null {
   const analysis = game.analysis;
   const alt = analysis?.[ply - 1]?.alt;
-  const drop = analysis ? altDrop(analysis, ply) : null;
-  const start = replay(game.moves.slice(0, ply - 1));
+  const drop = analysis ? altDrop(analysis, ply, firstMover(game.setup)) : null;
+  const start = replay(game.moves.slice(0, ply - 1), game.setup);
   if (!alt || drop === null || !start) return null;
   let named: string;
   try {
@@ -214,10 +216,10 @@ const inMoves = (n: number) => (n === 1 ? "no lance seguinte" : `em ${n} lances`
 export function explainBrilliant(game: Game, ply: number): string | null {
   const before = game.analysis?.[ply - 1];
   const after = game.analysis?.[ply];
-  const start = replay(game.moves.slice(0, ply - 1));
+  const start = replay(game.moves.slice(0, ply - 1), game.setup);
   if (!before?.pv || !after || !start) return null;
   const fen = start.fen();
-  const mover: Color = ply % 2 === 1 ? "w" : "b";
+  const mover: Color = moverAt(ply, firstMover(game.setup));
   const given = sacrificeIn(fen, before.pv, mover);
   if (!given) return null;
   const { gone } = netOut(given.lost as PieceType[], given.won as PieceType[]);

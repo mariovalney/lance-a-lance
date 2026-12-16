@@ -8,6 +8,7 @@ import type { LessonRunOutcome } from "@shared/types";
 import { AuthProvider } from "@/lib/auth/AuthProvider";
 import { useAuth } from "@/lib/auth/useAuth";
 import { OfflineProgress, ProgressProvider } from "@/lib/progress/ProgressContext";
+import { isLocalId } from "@/lib/progress/local";
 import { useProgress } from "@/lib/progress/useProgress";
 import { followingLesson, isRepeat } from "@/lib/progress/availability";
 import { HomeScreen } from "@/components/home/HomeScreen";
@@ -172,7 +173,8 @@ const Shell: FC = () => {
 /**
  * The screens that need nothing from the server once the app is installed:
  * a game against the computer (played on the device when there is no
- * connection), the friendly games and the famous games. Null for any other.
+ * connection) and the review of the last one played there, the friendly games
+ * and the famous games. Null for any other.
  */
 function standalone(route: Route): ReactNode {
   const goHome = () => goBack(paths.home);
@@ -181,6 +183,14 @@ function standalone(route: Route): ReactNode {
     return (
       <div className="h-full">
         <GameScreen />
+      </div>
+    );
+  }
+
+  if (route.name === "gameReview" && isLocalId(route.gameId)) {
+    return (
+      <div className="h-full">
+        <GameReview key={route.gameId} gameId={route.gameId} />
       </div>
     );
   }

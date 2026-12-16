@@ -11,6 +11,8 @@ export const CLIENT_PATHS: readonly RegExp[] = [
   /^\/partida$/,
   /^\/partidas$/,
   /^\/partidas\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/,
+  // The last game played on the device, kept there (`src/lib/progress/local.ts`).
+  /^\/partidas\/(local|offline)-[a-z0-9-]+$/,
   /^\/aprender$/,
   /^\/amistoso$/,
   /^\/amistoso\/[a-z0-9]+$/,

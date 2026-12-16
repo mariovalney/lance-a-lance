@@ -429,10 +429,11 @@ export const GameScreen: FC = () => {
       : game.offline
         ? " Partida sem conexão não vale rating."
         : game.study
-        ? " Partida de estudo não vale rating."
-        : game.assisted
-          ? " Partida assistida não vale rating."
-          : " Partida curta demais para valer rating.";
+          ? " Partida de estudo não vale rating."
+          : game.assisted
+            ? " Partida assistida não vale rating."
+            : " Partida curta demais para valer rating.";
+    const link = "inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline";
     footer = (
       <FeedbackBar
         tone={game.outcome === "win" ? "correct" : game.outcome === "draw" ? "partial" : "wrong"}
@@ -441,24 +442,16 @@ export const GameScreen: FC = () => {
         actionLabel="Nova partida"
         onAction={() => setPhase("setup")}
         extra={
-          // A game played on this device is not saved anywhere, so there is nothing to analyse.
-          game.setup ? (
-            <button
-              type="button"
-              onClick={() => void restart()}
-              className="inline-flex items-center gap-1.5 self-start text-sm font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-            >
-              <RotateCcw className="h-4 w-4" aria-hidden /> Reiniciar
-            </button>
-          ) : game.offline ? null : (
-            <button
-              type="button"
-              onClick={() => navigate(paths.gameReview(game.id), { state: { analyse: true } })}
-              className="inline-flex items-center gap-1.5 self-start text-sm font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
-            >
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
+            <button type="button" onClick={() => navigate(paths.gameReview(game.id), { state: { analyse: true } })} className={link}>
               <Sparkles className="h-4 w-4" aria-hidden /> Ver análise
             </button>
-          )
+            {game.setup && (
+              <button type="button" onClick={() => void restart()} className={link}>
+                <RotateCcw className="h-4 w-4" aria-hidden /> Reiniciar
+              </button>
+            )}
+          </div>
         }
       />
     );
@@ -549,7 +542,7 @@ export const GameScreen: FC = () => {
                 current={board.sans.length}
                 start={game ? startPly(game) : 0}
                 startLabel="Início do estudo"
-                blackFirst={game?.setup !== undefined && turnOf(game.setup) === "b"}
+                from={game?.setup}
               />
             </>
           )}

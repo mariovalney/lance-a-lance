@@ -82,6 +82,20 @@ export function replay(moves: string[], from?: string): Chess | null {
   }
 }
 
+/**
+ * The number of the move that led to position `ply`, as PGN writes it ("12."
+ * for White's, "12..." for Black's), counted from the initial position or
+ * from `from`, a position set up on the board, with its side to move and move number.
+ */
+export function moveNumber(ply: number, from?: string): string {
+  const [, turn, , , , full] = (from ?? "").split(" ");
+  const slot = ply - 1 + (turn === "b" ? 1 : 0);
+  return `${(Number(full) || 1) + Math.floor(slot / 2)}${slot % 2 === 0 ? "." : "..."}`;
+}
+
+/** Who moves first in a game from the initial position, or from `from`. */
+export const firstMover = (from?: string): "w" | "b" => (from?.split(" ")[1] === "b" ? "b" : "w");
+
 /** How the rules end this position for `player`, or null while it goes on. */
 export function endOf(chess: Chess, player: "w" | "b"): { outcome: GameOutcome; reason: GameEndReason } | null {
   if (chess.isCheckmate()) return { outcome: chess.turn() === player ? "loss" : "win", reason: "checkmate" };

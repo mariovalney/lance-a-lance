@@ -1,9 +1,10 @@
 // Playing with no connection: the install keeps both engines, so with the
 // network cut the app offers what runs in the browser and plays a game against
 // the computer and a friendly game on the device, neither sent nor rated. The
-// open game is kept on the device, so a reload resumes it. A game started
-// while the server is out of reach is played the same way, and coming back
-// online opens the account as it was.
+// open game is kept on the device, so a reload resumes it, and so is the last
+// one finished, analysed in the browser. A game started while the server is
+// out of reach is played the same way, and coming back online opens the
+// account as it was.
 //
 //   pnpm e2e:prepare && URL=http://127.0.0.1:3111 pnpm e2e:offline
 const { chromium } = require("playwright");
@@ -109,9 +110,26 @@ const { chromium } = require("playwright");
   await p.getByRole("button", { name: "Abandonar" }).click();
   check(await until(async () => (await game()).phase === "over"), "abandoning ends the game with no confirmation");
   check((await footerText()).includes("Partida sem conexão não vale rating."), "the result says it was not rated");
-  check((await p.getByRole("button", { name: "Ver análise" }).count()) === 0, "and offers no analysis, since it was not saved");
-  check((await stored()) === null, "and the device forgets it");
+  check((await stored()) === null, "and the device forgets it as the open game");
   await p.screenshot({ path: `${OUT}/offline-over.png` });
+
+  // Its analysis runs in the browser and stays on the device with it.
+  await p.getByRole("button", { name: "Ver análise" }).click();
+  check(await until(async () => (await game()).phase === "review", 50), "the end offers the analysis, and the review opens with no connection");
+  const local = (await game()).id;
+  check(/^\/partidas\/local-/.test(path()) && (await game()).offline === true, `at the local game's address (${path()})`);
+  check(await until(async () => (await game()).analysis === "done", 300), "the analysis runs on the device");
+  await p.reload({ waitUntil: "load" });
+  check(
+    await until(async () => {
+      const r = await game();
+      return r.phase === "review" && r.id === local && r.analysis === "done";
+    }),
+    "a reload keeps the review and its analysis",
+  );
+  await p.screenshot({ path: `${OUT}/offline-review.png` });
+  await p.getByRole("button", { name: "Voltar para a partida" }).click();
+  check(await until(async () => (await game()).phase === "setup"), "and its back arrow goes to a new game");
 
   /* ---------- a friendly game, with no connection ---------- */
   await p.getByRole("button", { name: "Voltar ao início" }).click();
